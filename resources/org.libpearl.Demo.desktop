@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=libpearl Demo
+Comment=Standalone demo of the libpearl component set and stylesheet
+Exec=libpearl-demo
+Terminal=false
+Categories=Development;GTK;
+Keywords=pearl;libpearl;demo;widgets;theme;
