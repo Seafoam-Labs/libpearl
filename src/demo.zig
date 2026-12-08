@@ -10,14 +10,14 @@ const a = std.heap.c_allocator;
 
 const Demo = struct {
     app: *gtk.Application,
+    style: *pearl.Style,
 
     fn activate(_: *gio.Application, self: *Demo) callconv(.c) void {
         const win = gtk.ApplicationWindow.new(self.app).as(gtk.Window);
         win.setTitle("libpearl demo");
         win.setDefaultSize(760, 680);
         const widget = win.as(gtk.Widget);
-        widget.addCssClass("pearl-root");
-        widget.addCssClass("pearl-dark");
+        self.style.apply(widget);
 
         const body = pearl.widgets.column(16);
         body.as(gtk.Widget).setMarginTop(24);
@@ -59,20 +59,11 @@ pub fn main() void {
     pearl.init();
     const display = gdk.Display.getDefault() orelse return;
     gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
-    const css = gtk.CssProvider.new();
-    defer css.unref();
-    if (gio.resourcesLookupData("/org/libpearl/style.css", .{}, null)) |resource| {
-        defer resource.unref();
-        var n: usize = 0;
-        const raw = resource.getData(&n).?;
-        const sheet = pearl.theme.scopedCss(a, @as([*]const u8, @ptrCast(raw))[0..n], "pearl-dark", pearl.theme.dark) catch return;
-        defer a.free(sheet);
-        css.loadFromString(sheet);
-        gtk.StyleContext.addProviderForDisplay(display, css.as(gtk.StyleProvider), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
-    }
+    var style = pearl.Style.init(display);
+    defer style.deinit();
     const app = gtk.Application.new("org.libpearl.Demo", .{ .non_unique = true });
     defer app.unref();
-    var demo: Demo = .{ .app = app };
+    var demo: Demo = .{ .app = app, .style = &style };
     _ = gio.Application.signals.activate.connect(app.as(gio.Application), *Demo, Demo.activate, &demo, .{});
     _ = app.as(gio.Application).run(0, null);
 }

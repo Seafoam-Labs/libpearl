@@ -3,6 +3,7 @@
 //! GTK, shell configuration or compositor dependency. Widgets, the Style
 //! manager and the appearance client are added in later phases.
 pub const util = @import("util.zig");
+pub const safe_text = @import("safe_text.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 
@@ -33,9 +34,12 @@ pub const widgets = @import("widgets.zig");
 pub const selection = @import("selection.zig");
 pub const wire = @import("wire.zig");
 pub const appearance = @import("appearance.zig");
+pub const Style = @import("style_manager.zig").Style;
+pub const scope = @import("style_manager.zig").scope;
 
 test {
     _ = @import("util.zig");
+    _ = @import("safe_text.zig");
     _ = @import("theme/theme.zig");
     _ = @import("theme/style.zig");
     _ = @import("theme/package_model.zig");
