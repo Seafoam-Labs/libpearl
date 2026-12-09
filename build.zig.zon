@@ -3,12 +3,8 @@
     .fingerprint = 0x5c46bd147fcfca2b,
     .version = "0.1.0",
     .minimum_zig_version = "0.17.1",
-    .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "src", "README.md" },
+    .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "src", "resources", "README.md" },
     .dependencies = .{
-        .translate_c = .{
-            .url = "https://codeberg.org/ziglang/translate-c/archive/2.0.2.tar.gz",
-            .hash = "translate_c-2.0.2-Q_BUWvBNBwBgPKQJPblip6M7AHNK_IPNPmyv4rSIQMQc",
-        },
         .gobject = .{
             .url = "https://github.com/ghostty-org/zig-gobject/releases/download/0.11.0-zig-0.17.0-2026-10-02-38-1/ghostty-gobject-0.11.0-zig-0.17.0-2026-10-02-38-1.tar.gz",
             .hash = "gobject-0.3.2-Skun7LuIogBbEh-6WrLeEzMaRCnOMB3eOf__RaPYSMCZ",

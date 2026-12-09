@@ -1,0 +1,8 @@
+.{
+    .name = .libpearl_i18n,
+    .fingerprint = 0x2f8c4e1a9d7b3065,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "src" },
+    .dependencies = .{},
+}

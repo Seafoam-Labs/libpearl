@@ -18,6 +18,12 @@ pub const github = @import("github.zig");
 pub const repository = @import("repository.zig");
 pub const resolve = @import("resolve.zig");
 pub const publishing = @import("publishing.zig");
+pub const palette_runtime = @import("palette_runtime.zig");
+pub const asset_store = @import("asset_store.zig");
+pub const theme_provider = @import("theme_provider.zig");
+pub const discovery = @import("discovery.zig");
+pub const application_profiles = @import("application_profiles.zig");
+pub const vscode_theme = @import("vscode_theme.zig");
 
 test {
     _ = @import("qt.zig");
@@ -36,4 +42,10 @@ test {
     _ = @import("repository.zig");
     _ = @import("resolve.zig");
     _ = @import("publishing.zig");
+    _ = @import("palette_runtime.zig");
+    _ = @import("asset_store.zig");
+    _ = @import("theme_provider.zig");
+    _ = @import("discovery.zig");
+    _ = @import("application_profiles.zig");
+    _ = @import("vscode_theme.zig");
 }
