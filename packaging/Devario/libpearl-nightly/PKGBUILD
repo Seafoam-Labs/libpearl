@@ -1,0 +1,49 @@
+# Devario: nightly prerelease variant of the libpearl source package. Tracks
+# the rolling `nightly` prerelease tag published by .github/workflows/nightly.yml
+# (scheduled CI), not master directly. Provides libpearl so pearl-git's
+# makedepends resolve against the prerelease; conflicts with the stable package
+# so only one installed source tree owns /usr/share/zig/libpearl.
+pkgname=libpearl-nightly
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Zig + GTK4 presentation library, theme engine and i18n primitives extracted from Pearl (nightly prerelease)'
+arch=('x86_64')
+url='https://github.com/Seafoam-Labs/libpearl'
+license=('GPL-3.0-only')
+depends=('gtk4' 'glib2')
+makedepends=('git' 'zig=0.17.1' 'pkgconf' 'libpng' 'libarchive' 'curl')
+provides=("libpearl=$pkgver")
+conflicts=('libpearl')
+source=("libpearl::git+$url.git#tag=nightly")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$srcdir/libpearl"
+    printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd "$srcdir/libpearl"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build -Doptimize=safe
+}
+
+check() {
+    cd "$srcdir/libpearl"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build test -Doptimize=safe
+    (cd themes && zig build test -Doptimize=safe)
+    (cd i18n && zig build test -Doptimize=safe)
+}
+
+package() {
+    cd "$srcdir/libpearl"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    # Demo binary, desktop entry, metainfo and icon.
+    zig build install --prefix "$pkgdir/usr" -Doptimize=safe
+    # Source trees for Zig consumers (path dependencies against the prefix).
+    install -d "$pkgdir/usr/share/zig/libpearl"
+    cp -a build.zig build.zig.zon .zigversion LICENSE README.md src resources themes i18n \
+        "$pkgdir/usr/share/zig/libpearl/"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

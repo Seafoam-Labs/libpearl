@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build and test all packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libgtk-4-dev libglib2.0-dev pkg-config libpng-dev libarchive-dev libcurl4-openssl-dev
+
+      # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Verify pinned Zig version
+        run: test "$(zig version)" = "$(cat .zigversion)"
+
+      - name: Build libpearl
+        run: zig build -Doptimize=safe
+
+      - name: Test libpearl
+        run: zig build test -Doptimize=safe
+
+      # The themes package exposes only a test step; compiling the engine
+      # module is its build validation.
+      - name: Build and test pearl-themes
+        working-directory: themes
+        run: zig build test -Doptimize=safe
+
+      - name: Build and test libpearl-i18n
+        working-directory: i18n
+        run: zig build test -Doptimize=safe
