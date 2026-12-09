@@ -308,6 +308,14 @@ pub fn volumeSymbol(muted: bool, percent: u8) [*:0]const u8 {
     if (percent <= 66) return "pearl-audio-volume-medium-symbolic";
     return "pearl-audio-volume-high-symbolic";
 }
+/// Back-navigation glyph, mirrored when the caller's layout direction is RTL.
+pub fn backIcon(rtl: bool) [*:0]const u8 {
+    return if (rtl) "pearl-go-next-symbolic" else "pearl-go-previous-symbolic";
+}
+/// Forward-navigation glyph, mirrored when the caller's layout direction is RTL.
+pub fn forwardIcon(rtl: bool) [*:0]const u8 {
+    return if (rtl) "pearl-go-previous-symbolic" else "pearl-go-next-symbolic";
+}
 pub const Status = enum { empty, failure, pending };
 pub fn status(kind: Status, title: *gtk.Label, detail: *gtk.Label) *gtk.Box {
     const box = row(12);

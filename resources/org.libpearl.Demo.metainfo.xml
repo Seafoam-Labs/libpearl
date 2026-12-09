@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.libpearl.Demo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>libpearl Demo</name>
+  <summary>Standalone demo of the libpearl component set and stylesheet</summary>
+  <description>
+    <p>
+      A small GTK4 application that demonstrates the libpearl presentation
+      library: cards, tiles, pills, sliders and status rows rendered with the
+      scoped Material stylesheet, with no Pearl shell or Aqueous dependency.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.libpearl.Demo.desktop</launchable>
+  <developer_name>Pearl</developer_name>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,9 +1,75 @@
 # libpearl
 
-Theming engine and widget library for Pearl and Pearl-style GTK4 applications —
-the libadwaita analogue for the Aqueous/Pearl design language.
+The **presentation library** for Pearl and Pearl-style GTK4 applications — the
+libadwaita analogue for the Aqueous/Pearl design language. It provides the
+component widgets, the scoped Material stylesheet, the symbolic icon set, a
+style manager, and the read-only appearance contract. It is **GTK-only**: no
+theme authoring, no compositor or shell IPC.
 
-Status: empty scaffold. Extraction plan lives in the sibling Pearl checkout:
-`../pearl/docs/LIBPEARL_EXTRACTION_PLAN.md`.
+Sibling packages (separate concerns, separate `build.zig.zon`):
 
-Zig 0.17.1 · GTK4 · constructor-function widgets · modules `libpearl` + `libpearl-integrations`.
+| Package | Path | Role |
+| --- | --- | --- |
+| **libpearl** | `.` | presentation: widgets, stylesheet, `Style`, `Snapshot`, contracts |
+| **pearl-themes** | `themes/` | theme engine: packages, matugen, application profiles, publication |
+| **libpearl-i18n** | `i18n/` | dependency-free i18n primitives (MO catalogs, format, locale, plural) |
+
+Pearl (the shell) consumes all three; a standalone GTK app needs only libpearl
+(plus libpearl-i18n if it uses the translation helpers).
+
+## Modules
+
+- `libpearl` — the core module. `theme` (13-role `Palette`, dark/light defaults,
+  `scopedCss`/`cssVar`, style `Tokens`, the bounded component CSS grammar,
+  `package_model` contract), `widgets` (floating constructors: card, tile, pill,
+  menuItem, section, slider, status, disclosure, formRow, clamp, flow…),
+  `Style` (component provider + root-scope contract), `scope`, `init`,
+  `appearance.Snapshot`, `selection`, `wire`, `util`, `safe_text`.
+
+## Quick start
+
+```zig
+const pearl = @import("libpearl");
+
+pub fn main() void {
+    gtk.init();
+    pearl.init();                       // register the /org/libpearl bundle + icons
+    const display = gdk.Display.getDefault().?;
+    var style = pearl.Style.init(display);
+    defer style.deinit();
+
+    const win = gtk.ApplicationWindow.new(app).as(gtk.Window);
+    style.apply(win.as(gtk.Widget));    // adds pearl-root + active scope class
+
+    const card = pearl.widgets.card();
+    card.append(pearl.widgets.label("Title", "pearl-card-title").as(gtk.Widget));
+    win.setChild(pearl.widgets.clamp(680, card.as(gtk.Widget)));
+    win.present();
+}
+```
+
+See `src/demo.zig` (`zig build demo`) for a complete standalone example.
+
+## Scope contract
+
+Every toplevel carries `pearl-root` plus a palette scope (`pearl-dark`,
+`pearl-light`, `pearl-custom`). Component selectors are `.pearl-root.$scope …`;
+`$scope` is substituted by `theme.scopedCss`. Provider priorities (low→high):
+599 native GTK theme, 600 blur/base, **601 library component (`Style`)**,
+602 per-widget overrides, APPLICATION app-local sheets.
+
+## Compatibility
+
+CSS class names (`pearl-card`, `pearl-tile`, `settings-*`) and `--pearl-*`
+custom properties are stable; community theme packages and existing sheets keep
+working. The resource bundle lives under `/org/libpearl`.
+
+## Build
+
+```sh
+zig build test     # core tests
+zig build demo     # run the standalone demo
+```
+
+Requires Zig 0.17.1 and GTK4 (tested 4.24). The pinned Ghostty `zig-gobject`
+bindings provide the GTK types.

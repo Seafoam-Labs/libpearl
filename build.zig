@@ -35,6 +35,8 @@ pub fn build(b: *std.Build) void {
     const demo = b.addExecutable(.{ .name = "libpearl-demo", .root_module = demo_module });
     b.installArtifact(demo);
     b.installFile("resources/org.libpearl.Demo.desktop", "share/applications/org.libpearl.Demo.desktop");
+    b.installFile("resources/org.libpearl.Demo.metainfo.xml", "share/metainfo/org.libpearl.Demo.metainfo.xml");
+    b.installFile("resources/org.libpearl.Demo.svg", "share/icons/hicolor/scalable/apps/org.libpearl.Demo.svg");
     const demo_run = b.addRunArtifact(demo);
     demo_run.addPassthruArgs();
     b.step("demo", "Run the standalone libpearl demo").dependOn(&demo_run.step);
