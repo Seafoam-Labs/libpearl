@@ -3,7 +3,7 @@
 const std = @import("std");
 const assets = @import("assets.zig");
 const pkg = @import("package.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const io = @import("io.zig");
 const c = pkg.c;
 const quota = 256 * 1024 * 1024;

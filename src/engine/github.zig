@@ -2,17 +2,17 @@
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const repository = @import("repository.zig");
 const io = @import("io.zig");
 const pkg = @import("package.zig");
-const Progress = @import("libpearl").progress.Progress;
+const Progress = @import("libpearl_pure").progress.Progress;
 extern fn mkdtemp([*:0]u8) ?[*:0]u8;
 
 pub const legacy_url = "https://raw.githubusercontent.com/Seafoam-Labs/pearl-community-themes/main/index.json";
 pub const Snapshot = struct { repository: []const u8, revision: []const u8, path: []const u8, tree: []const u8, kind: enum { package, palette } = .package, compiler: []const u8 = "" };
 fn compilerIdentity() [64]u8 {
-    return model.hash(@embedFile("material/palette.json") ++ std.fmt.comptimePrint("\npalette-compiler-{d}", .{@import("libpearl").palette_model.compiler_version}));
+    return model.hash(@embedFile("material/palette.json") ++ std.fmt.comptimePrint("\npalette-compiler-{d}", .{@import("libpearl_pure").palette_model.compiler_version}));
 }
 fn releaseDigest(a: std.mem.Allocator, snapshot: Snapshot) ![64]u8 {
     return if (snapshot.kind == .package) model.hash(snapshot.tree) else model.hash(try std.fmt.allocPrint(a, "{s}\n{s}", .{ snapshot.tree, snapshot.compiler }));
@@ -58,7 +58,7 @@ pub fn location(address_: []const u8) !?Location {
     return result;
 }
 fn json(comptime T: type, a: std.mem.Allocator, bytes: []const u8) !T {
-    try @import("libpearl").util.boundedJson(bytes, 4 * 1024 * 1024, 24);
+    try @import("libpearl_pure").util.boundedJson(bytes, 4 * 1024 * 1024, 24);
     return std.json.parseFromSliceLeaky(T, a, bytes, .{ .allocate = .alloc_always, .ignore_unknown_fields = true });
 }
 fn fetch(a: std.mem.Allocator, address: []const u8, max: usize, cancel: *gio.Cancellable, progress: ?*Progress) ![]const u8 {
@@ -167,8 +167,8 @@ pub fn index(a: std.mem.Allocator, source: repository.Source, address: []const u
     for (manifests.items[target.offset..end]) |entry| {
         if (entry.size > 65536) return error.ThemeFileLimit;
         if (std.mem.startsWith(u8, entry.path, "palettes/")) {
-            var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
-            const document = try @import("libpearl").palette_resolver.compile(a, try blob(a, target.repository, revision, entry.path, entry, cancel, null), &diagnostic);
+            var diagnostic: @import("libpearl_pure").palette_model.Diagnostic = .{};
+            const document = try @import("libpearl_pure").palette_resolver.compile(a, try blob(a, target.repository, revision, entry.path, entry, cancel, null), &diagnostic);
             const publication = document.source.publication orelse return error.PublicationMetadataRequired;
             const snapshot: Snapshot = .{ .repository = target.repository, .revision = revision, .path = entry.path, .tree = entry.sha, .kind = .palette, .compiler = try a.dupe(u8, &compilerIdentity()) };
             const slug = std.fs.path.basename(entry.path);
@@ -201,8 +201,8 @@ pub fn load(a: std.mem.Allocator, release: repository.Release, cancel: *gio.Canc
     if (snapshot.kind == .palette) {
         if (!std.mem.eql(u8, snapshot.compiler, &compilerIdentity())) return error.UnsupportedPaletteCompiler;
         const bytes = try blob(a, snapshot.repository, snapshot.revision, snapshot.path, .{ .path = snapshot.path, .sha = snapshot.tree, .size = release.size, .mode = "100644", .type = "blob" }, cancel, progress);
-        var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
-        const document = try @import("libpearl").palette_resolver.compile(a, bytes, &diagnostic);
+        var diagnostic: @import("libpearl_pure").palette_model.Diagnostic = .{};
+        const document = try @import("libpearl_pure").palette_resolver.compile(a, bytes, &diagnostic);
         return @import("palette_file.zig").exportPackage(a, .{ .id = release.id, .name = release.name, .document = document }, try std.fmt.allocPrintSentinel(a, "{s}/package", .{temporary}, 0), document.source.publication orelse return error.PublicationMetadataRequired);
     }
     const listing = try tree(a, snapshot.repository, snapshot.tree, cancel);

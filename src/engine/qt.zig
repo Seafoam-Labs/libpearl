@@ -1,6 +1,6 @@
 //! Versioned Qt appearance policy and deterministic palette serialization.
 const std = @import("std");
-const theme = @import("libpearl").theme;
+const theme = @import("libpearl_pure").theme;
 pub const Config = struct {
     enabled: bool = false,
     style: enum { darkly } = .darkly,

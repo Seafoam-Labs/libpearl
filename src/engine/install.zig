@@ -4,7 +4,7 @@ const glib = @import("glib2");
 const gio = @import("gio2");
 const io = @import("io.zig");
 const pkg = @import("package.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const c = pkg.c;
 const archive = @import("pearl_archive");
 extern fn renameat2(c_int, [*:0]const u8, c_int, [*:0]const u8, c_uint) c_int;

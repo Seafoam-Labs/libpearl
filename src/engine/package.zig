@@ -1,8 +1,8 @@
 //! Directory-relative immutable package snapshots, including all installation assets.
 const std = @import("std");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 pub const c = @import("pearl_libc");
-const styles = @import("libpearl").style;
+const styles = @import("libpearl_pure").style;
 pub const File = struct { path: []const u8, bytes: []const u8 };
 /// Theme paths have a separate contract from plugin IDs (including 69-byte
 /// content-addressed snapshot filenames). Open every component without links.
@@ -64,8 +64,8 @@ pub const Package = struct {
     manifest: model.Manifest,
     files: []const File,
     digest: [64]u8,
-    dark: ?@import("libpearl").theme.Palette = null,
-    light: ?@import("libpearl").theme.Palette = null,
+    dark: ?@import("libpearl_pure").theme.Palette = null,
+    light: ?@import("libpearl_pure").theme.Palette = null,
     tokens: styles.Tokens = .{},
     css: []const u8 = "",
     images: []const @import("assets.zig").Image = &.{},
@@ -109,8 +109,8 @@ pub fn load(a: std.mem.Allocator, path: [:0]const u8) !Package {
             const Pair = @typeInfo(@FieldType(Package, "palette_hover")).optional.child;
             result.palette_hover = try model.parse(Pair, a, hover, 512);
             for ([_][2][]const u8{ result.palette_hover.?.dark, result.palette_hover.?.light }) |colors| {
-                for (colors) |hex| if (!@import("libpearl").util.hex(hex)) return error.InvalidPalette;
-                if (@import("libpearl").palette_resolver.contrast(colors[0], colors[1]) < 4.5) return error.InsufficientContrast;
+                for (colors) |hex| if (!@import("libpearl_pure").util.hex(hex)) return error.InvalidPalette;
+                if (@import("libpearl_pure").palette_resolver.contrast(colors[0], colors[1]) < 4.5) return error.InsufficientContrast;
             }
         }
     }
@@ -145,8 +145,8 @@ pub fn load(a: std.mem.Allocator, path: [:0]const u8) !Package {
         if (!found) return error.ThemeDefaultProfileMissing;
     }
     if (result.manifest.render_data) |data| {
-        if (data.dark) |p| try @import("libpearl").render_data.validate(a, try result.asset(p), "dark", result.dark.?);
-        if (data.light) |p| try @import("libpearl").render_data.validate(a, try result.asset(p), "light", result.light.?);
+        if (data.dark) |p| try @import("libpearl_pure").render_data.validate(a, try result.asset(p), "dark", result.dark.?);
+        if (data.light) |p| try @import("libpearl_pure").render_data.validate(a, try result.asset(p), "light", result.light.?);
     }
     if (result.manifest.style) |style| {
         if (style.tokens) |p| result.tokens = try model.parse(styles.Tokens, a, try result.asset(p), 65536);

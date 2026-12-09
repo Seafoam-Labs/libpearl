@@ -2,7 +2,7 @@
 const std = @import("std");
 const c = @import("package.zig").c;
 const io = @import("io.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 pub fn write(a: std.mem.Allocator, directory: [:0]const u8, digest: []const u8, bytes: []const u8) !void {
     try model.digest(digest);
     const path = try std.fmt.allocPrintSentinel(a, "{s}/{s}.json", .{ directory, digest }, 0);

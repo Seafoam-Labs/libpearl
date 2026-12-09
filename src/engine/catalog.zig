@@ -1,7 +1,7 @@
 const std = @import("std");
 const glib = @import("glib2");
 const pkg = @import("package.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const c = pkg.c;
 pub const Entry = struct {
     path: [:0]const u8,
@@ -99,12 +99,12 @@ pub fn scan(a: std.mem.Allocator) !Catalog {
             count += 1;
             if (count > 256) return error.ThemeCatalogLimit;
             const path = try std.fmt.allocPrintSentinel(a, "{s}/{s}", .{ palette_root, name }, 0);
-            var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
+            var diagnostic: @import("libpearl_pure").palette_model.Diagnostic = .{};
             const file = @import("palette_file.zig").load(a, path, null, &diagnostic) catch |err| {
                 try diagnostics.append(a, .{ .path = path, .error_code = @errorName(err) });
                 continue;
             };
-            bytes += file.document.render_json.len + @import("libpearl").palette_model.max_bytes;
+            bytes += file.document.render_json.len + @import("libpearl_pure").palette_model.max_bytes;
             if (bytes > 64 * 1024 * 1024) return error.ThemeCatalogBytesLimit;
             try entries.append(a, .{ .path = path, .palette_file = file });
         }

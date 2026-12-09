@@ -3,8 +3,8 @@ const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const io = @import("io.zig");
-const model = @import("libpearl").palette_model;
-const compiler = @import("libpearl").palette_resolver;
+const model = @import("libpearl_pure").palette_model;
+const compiler = @import("libpearl_pure").palette_resolver;
 pub const starter = "{\n  \"name\": \"Meadow\",\n  \"dark\": {\n    \"surface\": \"#101c19\",\n    \"on_surface\": \"#e8f4e9\",\n    \"primary\": \"#a4dfb0\"\n  }\n}\n";
 pub const File = struct {
     id: []const u8,
@@ -15,11 +15,11 @@ pub fn root(a: std.mem.Allocator) ![:0]const u8 {
     return std.fmt.allocPrintSentinel(a, "{s}/pearl/palettes", .{std.mem.span(glib.getUserConfigDir())}, 0);
 }
 pub fn filename(a: std.mem.Allocator, name: []const u8) ![:0]const u8 {
-    try @import("libpearl").package_model.identifier(name);
+    try @import("libpearl_pure").package_model.identifier(name);
     if (name.len > 80 or std.mem.startsWith(u8, name, ".")) return error.InvalidPaletteName;
     return std.fmt.allocPrintSentinel(a, "{s}/{s}.json", .{ try root(a), name }, 0);
 }
-pub fn selected(p: @import("libpearl").selection.Theme) []const u8 {
+pub fn selected(p: @import("libpearl_pure").selection.Theme) []const u8 {
     return if (p.mode == .package) (if (p.palette_id.len > 0) p.palette_id else p.package_id) else "";
 }
 pub fn editable(id: []const u8) bool {
@@ -60,7 +60,7 @@ pub fn exportPackage(a: std.mem.Allocator, file: File, output: [:0]const u8, pub
     if (output.len == 0) return error.ThemeArchiveOutputRequired;
     if (c.mkdir(output, 0o700) != 0) return error.PublicationOutputExists;
     errdefer @import("install.zig").removeTree(a, output) catch {};
-    const manifest: @import("libpearl").package_model.Manifest = .{
+    const manifest: @import("libpearl_pure").package_model.Manifest = .{
         .schema_version = 2,
         .id = publication.id,
         .name = file.name,

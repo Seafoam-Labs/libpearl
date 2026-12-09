@@ -1,7 +1,7 @@
 //! Static PNG validation and memory-only GResource providers. Package paths are
 //! never handed to GTK, and supplied GResource containers are never accepted.
 const std = @import("std");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 pub const c = @import("pearl_png");
 const Resource = opaque {};
 const Bytes = opaque {};
@@ -16,9 +16,9 @@ extern fn g_resources_lookup_data([*:0]const u8, c_uint, ?*anyopaque) ?*Bytes;
 pub const max_image = 2 * 1024 * 1024;
 pub const max_encoded = 8 * 1024 * 1024;
 pub const max_decoded = 32 * 1024 * 1024;
-pub const Declaration = @import("libpearl").asset_model.Declaration;
-pub const Image = @import("libpearl").asset_model.Image;
-pub const Blob = @import("libpearl").asset_model.Blob;
+pub const Declaration = @import("libpearl_pure").asset_model.Declaration;
+pub const Image = @import("libpearl_pure").asset_model.Image;
+pub const Blob = @import("libpearl_pure").asset_model.Blob;
 pub const Validated = struct { image: Image, blob: Blob };
 
 pub fn validate(a: std.mem.Allocator, id: []const u8, bytes: []const u8) !Validated {

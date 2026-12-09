@@ -2,9 +2,9 @@
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const io = @import("io.zig");
-const diagnostics = @import("libpearl").safe_text;
+const diagnostics = @import("libpearl_pure").safe_text;
 const log = std.log.scoped(.theme);
 pub const c = @import("pearl_curl");
 var curl_once: c.pthread_once_t = c.PTHREAD_ONCE_INIT;
@@ -108,7 +108,7 @@ pub fn parseIndex(a: std.mem.Allocator, bytes: []const u8, source: Source) !Inde
     if ((try std.json.Stringify.valueAlloc(a, value, .{})).len > 96000) return error.RepositoryPageLimit;
     return value;
 }
-const Download = struct { a: std.mem.Allocator, bytes: std.ArrayList(u8) = .empty, max: usize, cancel: *gio.Cancellable, progress: ?*@import("libpearl").progress.Progress, failure: ?anyerror = null };
+const Download = struct { a: std.mem.Allocator, bytes: std.ArrayList(u8) = .empty, max: usize, cancel: *gio.Cancellable, progress: ?*@import("libpearl_pure").progress.Progress, failure: ?anyerror = null };
 fn write(data: [*]u8, size: usize, count: usize, context: *Download) callconv(.c) usize {
     const n = std.math.mul(usize, size, count) catch return 0;
     if (context.cancel.isCancelled() != 0) {
@@ -132,7 +132,7 @@ fn progress(context: *Download, total: c.curl_off_t, received: c.curl_off_t, _: 
     }
     return context.cancel.isCancelled();
 }
-pub fn download(a: std.mem.Allocator, address: []const u8, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress) ![]const u8 {
+pub fn download(a: std.mem.Allocator, address: []const u8, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) ![]const u8 {
     try url(address);
     if (c.pthread_once(&curl_once, initializeCurl) != 0 or !curl_ready) return error.NetworkUnavailable;
     const handle = c.curl_easy_init() orelse return error.NetworkUnavailable;
@@ -186,7 +186,7 @@ fn quota(directory: [:0]const u8, maximum: usize, additions: usize) !void {
         if (count > maximum) return error.ThemeRepositoryStorageLimit;
     }
 }
-pub fn refresh(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress) !Page {
+pub fn refresh(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) !Page {
     const path = try cachePath(a, source, address);
     const bytes = fetchIndex(a, source, address, cancel, report) catch |err| {
         if (err == error.Cancelled) return err;
@@ -230,7 +230,7 @@ pub fn refresh(a: std.mem.Allocator, source: Source, address: []const u8, cancel
     return .{ .index = value };
 }
 
-fn fetchIndex(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress) ![]const u8 {
+fn fetchIndex(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) ![]const u8 {
     if (try @import("github.zig").location(source.url) != null) {
         return std.json.Stringify.valueAlloc(a, try @import("github.zig").index(a, source, address, cancel), .{});
     }

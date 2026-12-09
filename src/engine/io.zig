@@ -2,8 +2,32 @@
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
+const mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 pub const a = std.heap.c_allocator;
 pub const Read = struct { bytes: []const u8, etag: ?[:0]const u8 = null, missing: bool = false, hash: [64]u8 };
+
+fn readJson(alloc: std.mem.Allocator, r: Read) !std.json.Value {
+    return .{ .object = blk: {
+        var m: std.json.ObjectMap = .{};
+        try m.put(alloc, "bytes", .{ .string = try dispatch.b64(alloc, r.bytes) });
+        try m.put(alloc, "hash", .{ .string = &r.hash });
+        try m.put(alloc, "missing", .{ .bool = r.missing });
+        if (r.etag) |e| try m.put(alloc, "etag", .{ .string = e });
+        break :blk m;
+    } };
+}
+pub fn readFromJson(alloc: std.mem.Allocator, o: std.json.ObjectMap) !Read {
+    const hash_text = o.get("hash").?.string;
+    var hash: [64]u8 = undefined;
+    @memcpy(&hash, hash_text[0..64]);
+    return .{
+        .bytes = try dispatch.unb64(alloc, o.get("bytes").?.string),
+        .etag = if (o.get("etag")) |e| try alloc.dupeSentinel(u8, e.string, 0) else null,
+        .missing = o.get("missing").?.bool,
+        .hash = hash,
+    };
+}
 pub fn digest(bytes: []const u8) [64]u8 {
     @setEvalBranchQuota(10000);
     var raw: [32]u8 = undefined;
@@ -18,6 +42,12 @@ fn etag(alloc: std.mem.Allocator, path: [:0]const u8) ![:0]const u8 {
     return alloc.dupeSentinel(u8, std.mem.span(info.getEtag() orelse return error.ReadFailed), 0);
 }
 pub fn read(alloc: std.mem.Allocator, path: [:0]const u8, limit: ?usize, cancel: ?*gio.Cancellable) !Read {
+    if (mode.engine_impl) return readImpl(alloc, path, limit, cancel);
+    var parsed = try dispatch.call(alloc, "io.read", .{ .path = path, .limit = limit, .cancel = dispatch.cancelPtr(cancel) });
+    defer parsed.deinit();
+    return readFromJson(alloc, parsed.value.object);
+}
+pub fn readImpl(alloc: std.mem.Allocator, path: [:0]const u8, limit: ?usize, cancel: ?*gio.Cancellable) !Read {
     const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NONBLOCK = true, .NOFOLLOW = true }, @as(c_uint, 0));
     if (fd < 0) {
         if (std.posix.errno(fd) == .NOENT) return .{ .bytes = "", .missing = true, .hash = digest("missing") };
@@ -46,10 +76,23 @@ pub fn read(alloc: std.mem.Allocator, path: [:0]const u8, limit: ?usize, cancel:
     return .{ .bytes = bytes[0..used], .etag = tag, .hash = digest(bytes[0..used]) };
 }
 pub fn mkdir(path: [:0]const u8) !void {
+    if (mode.engine_impl) return mkdirImpl(path);
+    var parsed = try dispatch.call(a, "io.mkdir", .{ .path = path });
+    parsed.deinit();
+}
+pub fn mkdirImpl(path: [:0]const u8) !void {
     if (glib.mkdirWithParents(path, 0o700) != 0) return error.CreateDirectoryFailed;
 }
 /// GIO checks etag again at replacement; first creation uses link's no-replace guarantee.
 pub fn replace(path: [:0]const u8, bytes: []const u8, expected: Read, cancel: ?*gio.Cancellable) !void {
+    if (mode.engine_impl) return replaceImpl(path, bytes, expected, cancel);
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var parsed = try dispatch.call(alloc, "io.replace", .{ .path = path, .bytes = try dispatch.b64(alloc, bytes), .expected = try readJson(alloc, expected), .cancel = dispatch.cancelPtr(cancel) });
+    parsed.deinit();
+}
+pub fn replaceImpl(path: [:0]const u8, bytes: []const u8, expected: Read, cancel: ?*gio.Cancellable) !void {
     var arena = std.heap.ArenaAllocator.init(a);
     defer arena.deinit();
     const disk = try read(arena.allocator(), path, 131072, cancel);
@@ -67,6 +110,14 @@ pub fn replace(path: [:0]const u8, bytes: []const u8, expected: Read, cancel: ?*
     if (ok == 0) return error.SaveFailed;
 }
 pub fn atomic(path: [:0]const u8, bytes: []const u8, exclusive: bool) !void {
+    if (mode.engine_impl) return atomicImpl(path, bytes, exclusive);
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var parsed = try dispatch.call(alloc, "io.atomic", .{ .path = path, .bytes = try dispatch.b64(alloc, bytes), .exclusive = exclusive });
+    parsed.deinit();
+}
+pub fn atomicImpl(path: [:0]const u8, bytes: []const u8, exclusive: bool) !void {
     const temp = try std.fmt.allocPrintSentinel(a, "{s}.XXXXXX", .{path}, 0);
     defer a.free(temp);
     const fd = glib.mkstempFull(temp, @bitCast(std.c.O{ .ACCMODE = .RDWR, .CLOEXEC = true }), 0o600);
@@ -94,6 +145,12 @@ pub fn atomic(path: [:0]const u8, bytes: []const u8, exclusive: bool) !void {
 /// Open a directory by absolute path component-wise without following links,
 /// optionally creating missing components. Shared by asset storage and Qt.
 pub fn directory(alloc: std.mem.Allocator, path: []const u8, create: bool) !c_int {
+    if (mode.engine_impl) return directoryImpl(alloc, path, create);
+    var parsed = try dispatch.call(alloc, "io.directory", .{ .path = path, .create = create });
+    defer parsed.deinit();
+    return @intCast(parsed.value.object.get("fd").?.integer);
+}
+pub fn directoryImpl(alloc: std.mem.Allocator, path: []const u8, create: bool) !c_int {
     if (path.len == 0 or path[0] != '/' or path.len > 4096) return error.InvalidQtPath;
     var fd = std.c.open("/", .{ .ACCMODE = .RDONLY, .DIRECTORY = true, .CLOEXEC = true }, @as(c_uint, 0));
     if (fd < 0) return error.QtDirectoryUnavailable;

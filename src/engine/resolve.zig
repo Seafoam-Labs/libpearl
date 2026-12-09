@@ -1,7 +1,7 @@
 const std = @import("std");
-const selection = @import("libpearl").selection;
-const palette = @import("libpearl").theme;
-const style = @import("libpearl").style;
+const selection = @import("libpearl_pure").selection;
+const palette = @import("libpearl_pure").theme;
+const style = @import("libpearl_pure").style;
 const catalog = @import("catalog.zig");
 pub const Resolved = struct {
     palette_api: u32 = 1,
@@ -45,11 +45,11 @@ pub fn resolve(a: std.mem.Allocator, p: selection.Theme, c: catalog.Catalog, che
         const entry = try c.get(if (p.palette_id.len > 0) p.palette_id else p.package_id);
         if (entry.palette_file) |file| {
             result.palette = if (p.variant == .dark) file.document.dark else file.document.light;
-            result.palette_css = try @import("libpearl").palette_resolver.shellCss(a, file.document, p.variant == .light);
+            result.palette_css = try @import("libpearl_pure").palette_resolver.shellCss(a, file.document, p.variant == .light);
         } else {
             const selected = entry.package.?;
             result.palette = (if (p.variant == .dark) selected.dark else selected.light) orelse return error.ThemeVariantUnavailable;
-            if (selected.palette_hover) |hover| result.palette_css = try @import("libpearl").palette_resolver.hoverCss(a, if (p.variant == .light) hover.light else hover.dark);
+            if (selected.palette_hover) |hover| result.palette_css = try @import("libpearl_pure").palette_resolver.hoverCss(a, if (p.variant == .light) hover.light else hover.dark);
         }
     }
     if (!std.mem.eql(u8, p.style_id, "pearl.default")) {

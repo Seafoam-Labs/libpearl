@@ -3,11 +3,26 @@
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const profiles = @import("matugen_profiles.zig");
 const material = @import("material.zig");
 const pkg = @import("package.zig");
 const io = @import("io.zig");
+const mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
+
+fn optPtr(s: ?[]const u8) ?[*]const u8 {
+    return if (s) |x| x.ptr else null;
+}
+fn optLen(s: ?[]const u8) usize {
+    return if (s) |x| x.len else 0;
+}
+
+extern fn pearl_provider_capture(a: *const std.mem.Allocator, p: *const Input, dyn: ?[*]const u8, dyn_len: usize, img: ?[*]const u8, img_len: usize, cancel: *gio.Cancellable, scratch: [*:0]const u8, context: *generator.Context, out: *Snapshot) c_int;
+extern fn pearl_provider_refresh(a: *const std.mem.Allocator, result: *Snapshot, p: *const Input, dyn: ?[*]const u8, dyn_len: usize, img: ?[*]const u8, img_len: usize, cancel: *gio.Cancellable, scratch: [*:0]const u8, context: *generator.Context) c_int;
+extern fn pearl_provider_selection_key(a: *const std.mem.Allocator, p: *const Input, out: *[]const u8) c_int;
+extern fn pearl_provider_catalog(a: *const std.mem.Allocator, themes: *const @import("catalog.zig").Catalog, out: *Catalog) c_int;
+extern fn pearl_provider_roots(a: *const std.mem.Allocator, out: *[]const [:0]const u8) c_int;
 pub const Entry = struct { descriptor: profiles.Descriptor, path: [:0]const u8, origin: []const u8, digest: []const u8 };
 pub const Catalog = struct {
     entries: []const Entry,
@@ -23,12 +38,28 @@ pub const Catalog = struct {
     }
 };
 pub fn roots(a: std.mem.Allocator) ![]const [:0]const u8 {
+    if (mode.engine_impl) return rootsImpl(&a);
+    var out: []const [:0]const u8 = undefined;
+    const rc = pearl_provider_roots(&a, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+pub fn rootsImpl(ap: *const std.mem.Allocator) ![]const [:0]const u8 {
+    const a = ap.*;
     const theme_roots = try @import("catalog.zig").roots(a);
     const paths = try a.alloc([:0]const u8, theme_roots.len);
     for (theme_roots, paths) |root, *path| path.* = try std.fmt.allocPrintSentinel(a, "{s}/matugen/profiles", .{std.fs.path.dirname(root).?}, 0);
     return paths;
 }
 pub fn catalog(a: std.mem.Allocator, themes: @import("catalog.zig").Catalog) !Catalog {
+    if (mode.engine_impl) return catalogImpl(&a, themes);
+    var out: Catalog = undefined;
+    const rc = pearl_provider_catalog(&a, &themes, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+pub fn catalogImpl(ap: *const std.mem.Allocator, themes: @import("catalog.zig").Catalog) !Catalog {
+    const a = ap.*;
     var entries: std.ArrayList(Entry) = .empty;
     var diagnostics: std.ArrayList(@import("catalog.zig").Diagnostic) = .empty;
     var visited: usize = 0;
@@ -133,6 +164,14 @@ pub const Snapshot = struct {
     variant: enum { dark, light } = .dark,
 };
 pub fn capture(a: std.mem.Allocator, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !Snapshot {
+    if (mode.engine_impl) return captureImpl(&a, p, dynamic_json, image, cancel, scratch, context);
+    var out: Snapshot = undefined;
+    const rc = pearl_provider_capture(&a, &p, optPtr(dynamic_json), optLen(dynamic_json), optPtr(image), optLen(image), cancel, scratch, context, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+pub fn captureImpl(ap: *const std.mem.Allocator, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !Snapshot {
+    const a = ap.*;
     if (!p.matugen.enabled) return .{};
     const themes = try @import("catalog.zig").scan(a);
     const choices = try catalog(a, themes);
@@ -196,7 +235,7 @@ pub fn capture(a: std.mem.Allocator, p: Input, dynamic_json: ?[]const u8, image:
     return result;
 }
 
-const sel = @import("libpearl").selection;
+const sel = @import("libpearl_pure").selection;
 /// Narrow appearance input: the shell projects its Preferences onto this.
 pub const Input = struct { theme: sel.Theme = .{}, matugen: profiles.Config = .{} };
 const generator = @import("generator.zig");
@@ -208,6 +247,14 @@ pub fn baseMaterial(p: Input) bool {
 
 /// The template selection identity deliberately excludes wallpaper bytes/path.
 pub fn selectionKey(a: std.mem.Allocator, p: Input) ![]const u8 {
+    if (mode.engine_impl) return selectionKeyImpl(&a, p);
+    var out: []const u8 = undefined;
+    const rc = pearl_provider_selection_key(&a, &p, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+pub fn selectionKeyImpl(ap: *const std.mem.Allocator, p: Input) ![]const u8 {
+    const a = ap.*;
     var selections: [profiles.count]profiles.Selection = undefined;
     for (std.enums.values(profiles.Application), &selections) |application, *selection|
         selection.* = p.matugen.applications.map.get(@tagName(application)) orelse .{};
@@ -237,6 +284,12 @@ pub fn wallpaperColors(p: Input) bool {
 
 /// Refresh colors without consulting mutable catalogs or template files.
 pub fn refreshColors(a: std.mem.Allocator, result: *Snapshot, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !void {
+    if (mode.engine_impl) return refreshColorsImpl(&a, result, p, dynamic_json, image, cancel, scratch, context);
+    const rc = pearl_provider_refresh(&a, result, &p, optPtr(dynamic_json), optLen(dynamic_json), optPtr(image), optLen(image), cancel, scratch, context);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+pub fn refreshColorsImpl(ap: *const std.mem.Allocator, result: *Snapshot, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !void {
+    const a = ap.*;
     if (result.profiles.len == 0) return;
     result.error_code = null;
     if (p.matugen.colors.source == .follow_pearl) {

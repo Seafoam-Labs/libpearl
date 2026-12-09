@@ -1,53 +1,30 @@
-//! libpearl core: the Pearl theming engine (palettes, style tokens, the bounded
-//! component CSS grammar and the theme-package contract). Pure Zig + std; no
-//! GTK, shell configuration or compositor dependency. Widgets, the Style
-//! manager and the appearance client are added in later phases.
-pub const util = @import("util.zig");
-pub const safe_text = @import("safe_text.zig");
-const gio = @import("gio2");
-const glib = @import("glib2");
-
-var initialized = false;
-
-/// Register the library GResource bundle (component stylesheet, and later the
-/// icon set) once per process. Idempotent. Call before looking up any
-/// `/org/libpearl` resource.
-pub fn init() void {
-    if (initialized) return;
-    initialized = true;
-    const raw = @embedFile("libpearl_resources");
-    const bytes = glib.Bytes.newStatic(raw.ptr, raw.len);
-    defer bytes.unref();
-    const resource = gio.Resource.newFromData(bytes, null) orelse return;
-    gio.resourcesRegister(resource);
-}
-pub const theme = @import("theme/theme.zig");
-pub const style = @import("theme/style.zig");
-pub const palette_model = @import("theme/palette_model.zig");
-pub const palette_resolver = @import("theme/palette_resolver.zig");
-pub const render_data = @import("theme/render_data.zig");
-pub const package_model = @import("theme/package_model.zig");
-pub const terminal_colors = @import("theme/terminal_colors.zig");
-pub const asset_model = @import("theme/asset_model.zig");
-pub const progress = @import("theme/progress.zig");
+//! Source-test root and legacy aggregate: pure contracts come from the facade
+//! module (single ownership), widgets/Style/resources are core-owned.
+const pearl = @import("libpearl_pure");
+pub const util = pearl.util;
+pub const safe_text = pearl.safe_text;
+pub const theme = pearl.theme;
+pub const style = pearl.style;
+pub const palette_model = pearl.palette_model;
+pub const palette_resolver = pearl.palette_resolver;
+pub const render_data = pearl.render_data;
+pub const package_model = pearl.package_model;
+pub const terminal_colors = pearl.terminal_colors;
+pub const asset_model = pearl.asset_model;
+pub const progress = pearl.progress;
+pub const selection = pearl.selection;
+pub const wire = pearl.wire;
+pub const appearance = pearl.appearance;
 pub const widgets = @import("widgets.zig");
-pub const selection = @import("selection.zig");
-pub const wire = @import("wire.zig");
-pub const appearance = @import("appearance.zig");
 pub const Style = @import("style_manager.zig").Style;
 pub const scope = @import("style_manager.zig").scope;
+pub const init = @import("resources.zig").init;
+pub const styleCss = @import("resources.zig").styleCss;
+pub const dataDir = @import("resources.zig").dataDir;
 
 test {
-    _ = @import("util.zig");
-    _ = @import("safe_text.zig");
-    _ = @import("theme/theme.zig");
-    _ = @import("theme/style.zig");
-    _ = @import("theme/package_model.zig");
-    _ = @import("theme/palette_model.zig");
-    _ = @import("theme/palette_resolver.zig");
-    _ = @import("theme/render_data.zig");
-    _ = @import("theme/terminal_colors.zig");
+    _ = @import("libpearl_pure");
     _ = @import("widgets.zig");
-    _ = @import("wire.zig");
-    _ = @import("appearance.zig");
+    _ = @import("style_manager.zig");
+    _ = @import("resources.zig");
 }

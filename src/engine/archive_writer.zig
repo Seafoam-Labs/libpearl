@@ -1,6 +1,6 @@
 //! Native author tooling: reproducible metadata, ordinary files only, exclusive output.
 const std = @import("std");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const c = @import("pearl_archive");
 /// Packs any list of `{ path, bytes }` members: theme packages and appearance
 /// bundles share one reproducible archive format.

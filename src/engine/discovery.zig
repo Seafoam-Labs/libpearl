@@ -209,13 +209,13 @@ fn scan(job: *Job) !void {
         }
     }.less);
     const profiles = try @import("theme_provider.zig").catalog(alloc, result);
-    job.fingerprint = @import("libpearl").package_model.hash(try std.json.Stringify.valueAlloc(alloc, .{ .revision = result.revision, .profiles = profiles.revision, .diagnostics = diagnostics }, .{}));
+    job.fingerprint = @import("libpearl_pure").package_model.hash(try std.json.Stringify.valueAlloc(alloc, .{ .revision = result.revision, .profiles = profiles.revision, .diagnostics = diagnostics }, .{}));
 }
 fn work(task: *gio.Task, _: ?*object.Object, data: ?*anyopaque, _: ?*gio.Cancellable) callconv(.c) void {
     const job: *Job = @ptrCast(@alignCast(data.?));
     scan(job) catch |err| {
         job.degraded = true;
-        job.fingerprint = @import("libpearl").package_model.hash(@errorName(err));
+        job.fingerprint = @import("libpearl_pure").package_model.hash(@errorName(err));
     };
     task.returnBoolean(1);
 }

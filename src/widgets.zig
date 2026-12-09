@@ -162,11 +162,22 @@ pub fn disclosureStack(host: *gtk.Box) *gtk.Box {
     return stack;
 }
 pub fn clamp(comptime maximum: c_int, child: *gtk.Widget) *gtk.Widget {
+    return clampRuntime(maximum, child);
+}
+/// Runtime maximum for the ABI boundary; the comptime wrapper above keeps the
+/// source-level API. The maximum travels on the host widget as GLib data so
+/// the C-callconv layout callbacks can read it per instance.
+const clamp_max_key = "pearl-clamp-maximum";
+fn clampMax(host: *gtk.Widget) c_int {
+    const data = host.as(gobject.Object).getData(clamp_max_key) orelse return 0;
+    return @intCast(@intFromPtr(data));
+}
+pub fn clampRuntime(maximum: c_int, child: *gtk.Widget) *gtk.Widget {
     const Layout = struct {
-        fn width(inner: *gtk.Widget, available: c_int) c_int {
+        fn width(inner: *gtk.Widget, available: c_int, cap: c_int) c_int {
             var minimum: c_int = 0;
             inner.measure(.horizontal, -1, &minimum, null, null, null);
-            return @max(minimum, @min(available, maximum));
+            return @max(minimum, @min(available, cap));
         }
         fn mode(_: *gtk.Widget) callconv(.c) gtk.SizeRequestMode {
             return .height_for_width;
@@ -178,19 +189,21 @@ pub fn clamp(comptime maximum: c_int, child: *gtk.Widget) *gtk.Widget {
             natural_baseline.* = -1;
             const inner = host.getFirstChild() orelse return;
             if (inner.getVisible() == 0) return;
-            const size = if (orientation == .vertical and for_size >= 0) width(inner, for_size) else for_size;
+            const cap = clampMax(host);
+            const size = if (orientation == .vertical and for_size >= 0) width(inner, for_size, cap) else for_size;
             inner.measure(orientation, size, minimum, natural, null, null);
-            if (orientation == .horizontal) natural.* = @max(minimum.*, @min(natural.*, maximum));
+            if (orientation == .horizontal) natural.* = @max(minimum.*, @min(natural.*, cap));
         }
         fn allocate(host: *gtk.Widget, available: c_int, height: c_int, baseline: c_int) callconv(.c) void {
             const inner = host.getFirstChild() orelse return;
             if (inner.getVisible() == 0) return;
-            const used = width(inner, available);
+            const used = width(inner, available, clampMax(host));
             const area: gtk.Allocation = .{ .f_x = @divTrunc(available - used, 2), .f_y = 0, .f_width = used, .f_height = height };
             inner.sizeAllocate(&area, baseline);
         }
     };
     const host = column(0);
+    host.as(gobject.Object).setData(clamp_max_key, @ptrFromInt(@as(usize, @intCast(maximum))));
     host.as(gtk.Widget).setLayoutManager(gtk.CustomLayout.new(Layout.mode, Layout.measure, Layout.allocate).as(gtk.LayoutManager));
     host.append(child);
     return host.as(gtk.Widget);

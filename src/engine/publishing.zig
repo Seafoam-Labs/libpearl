@@ -2,7 +2,7 @@
 //! generation of indexes in a new directory; never contacts or publishes to GitHub.
 const std = @import("std");
 const gio = @import("gio2");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const repository = @import("repository.zig");
 const io = @import("io.zig");
 const c = @import("package.zig").c;
@@ -36,7 +36,7 @@ pub fn build(a: std.mem.Allocator, path: [:0]const u8, output: [:0]const u8, can
         const compiled_path = try std.fmt.allocPrintSentinel(temp, "{s}/.compiled-{d}", .{ output, releases.items.len }, 0);
         defer @import("install.zig").removeTree(temp, compiled_path) catch {};
         const package = if (std.mem.endsWith(u8, record.path, ".json")) blk: {
-            var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
+            var diagnostic: @import("libpearl_pure").palette_model.Diagnostic = .{};
             const palette = try @import("palette_file.zig").inspect(temp, try temp.dupeSentinel(u8, record.path, 0), cancel, &diagnostic);
             break :blk try @import("palette_file.zig").exportPackage(temp, palette, compiled_path, palette.document.source.publication orelse return error.PublicationMetadataRequired);
         } else try @import("package.zig").load(temp, try temp.dupeSentinel(u8, record.path, 0));

@@ -43,6 +43,14 @@ jobs:
       - name: Test libpearl
         run: zig build test -Doptimize=safe
 
+      - name: Install core to a private prefix
+        run: zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
+
+      - name: Test facade against the installed core
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
+
       # The themes package exposes only a test step; compiling the engine
       # module is its build validation.
       - name: Build and test pearl-themes

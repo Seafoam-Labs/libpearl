@@ -3,8 +3,8 @@ const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const io = @import("io.zig");
-const theme = @import("libpearl").theme;
-const selection = @import("libpearl").selection;
+const theme = @import("libpearl_pure").theme;
+const selection = @import("libpearl_pure").selection;
 pub fn run(a: std.mem.Allocator, argv: []const [:0]const u8, cancel: *gio.Cancellable) ![]const u8 {
     const pointers = try a.allocSentinel(?[*:0]const u8, argv.len, null);
     for (argv, 0..) |arg, i| pointers[i] = arg.ptr;

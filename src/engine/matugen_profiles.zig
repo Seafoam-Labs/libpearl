@@ -1,7 +1,7 @@
 //! Declarative profile contract and pure assignment policy. Adapters own all
 //! destination paths; a contributed manifest cannot execute commands.
 const std = @import("std");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 pub const Application = enum { zed, equibop, fluxer, starship, steam, gtk, qt5ct, qt6ct, kcolorscheme, ghostty, kitty, foot, alacritty, wezterm, nvim, vscode, emacs, firefox, zenbrowser, pywalfox, vesktop, vencord, fcitx5, sonora };
 pub const count = std.enums.values(Application).len;
 /// The name each project uses for itself. Some are lowercase by design
@@ -103,7 +103,7 @@ pub const Config = struct {
     catalog_revision: []const u8 = "",
     pub fn validate(self: Config) !void {
         if (self.defaults_revision > defaults_revision) return error.UnsupportedMaterialDefaults;
-        if (!@import("libpearl").util.hex(self.colors.seed)) return error.InvalidColor;
+        if (!@import("libpearl_pure").util.hex(self.colors.seed)) return error.InvalidColor;
         if (self.applications.map.count() > 32) return error.TooManyApplications;
         if (self.snapshot_digest.len > 0) try model.digest(self.snapshot_digest);
         if (self.catalog_revision.len > 0) try model.digest(self.catalog_revision);

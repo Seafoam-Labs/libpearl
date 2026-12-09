@@ -1,7 +1,7 @@
 // Generated asset index; templates and manifests remain the source of truth.
 const std = @import("std");
 const profiles = @import("matugen_profiles.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const pkg = @import("package.zig");
 pub const revision: u32 = 1;
 pub const palette = @embedFile("material/palette.json");
@@ -122,6 +122,6 @@ pub fn files(app: profiles.Application) []const pkg.File {
 test "static Material render data exactly projects both built-in shell palettes" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
-    try @import("libpearl").render_data.validate(arena.allocator(), palette, "dark", @import("libpearl").theme.dark);
-    try @import("libpearl").render_data.validate(arena.allocator(), palette, "light", @import("libpearl").theme.light);
+    try @import("libpearl_pure").render_data.validate(arena.allocator(), palette, "dark", @import("libpearl_pure").theme.dark);
+    try @import("libpearl_pure").render_data.validate(arena.allocator(), palette, "light", @import("libpearl_pure").theme.light);
 }

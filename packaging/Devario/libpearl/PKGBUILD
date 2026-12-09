@@ -36,7 +36,7 @@ package() {
     zig build install --prefix "$pkgdir/usr" -Doptimize=safe
     # Source trees for Zig consumers (path dependencies against the prefix).
     install -d "$pkgdir/usr/share/zig/libpearl"
-    cp -a build.zig build.zig.zon .zigversion LICENSE README.md src resources themes i18n \
+    cp -a build.zig build.zig.zon .zigversion LICENSE README.md src resources themes i18n abi scripts docs \
         "$pkgdir/usr/share/zig/libpearl/"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

@@ -6,13 +6,13 @@ const glib = @import("glib2");
 const profiles = @import("matugen_profiles.zig");
 const adapters = @import("application_adapters.zig");
 const provider = @import("theme_provider.zig");
-const model = @import("libpearl").package_model;
+const model = @import("libpearl_pure").package_model;
 const io = @import("io.zig");
 const safe = @import("io.zig");
 const c = @import("package.zig").c;
 extern fn mkdtemp([*:0]u8) ?[*:0]u8;
 const max_snapshot = 4 * 1024 * 1024;
-const sel = @import("libpearl").selection;
+const sel = @import("libpearl_pure").selection;
 /// Narrow runtime input: the shell projects its Preferences onto this.
 pub const Input = struct { theme: sel.Theme = .{}, matugen: profiles.Config = .{}, wallpaper_path: []const u8 = "" };
 const Runtime = struct { schema_version: u32 = 1, key: []const u8, snapshot: provider.Snapshot };
@@ -151,10 +151,10 @@ pub fn renderWithContext(a: std.mem.Allocator, captured: provider.Captured, snap
     const json = try std.fmt.allocPrintSentinel(a, "{s}/colors.json", .{scratch}, 0);
     // Matugen JSON import preserves the input's default entries despite --mode.
     // Select complete supplied values explicitly; never regenerate fixed colors.
-    try @import("libpearl").util.boundedJson(input, 131072, 16);
+    try @import("libpearl_pure").util.boundedJson(input, 131072, 16);
     var document = try std.json.parseFromSliceLeaky(std.json.Value, a, input, .{});
     if (document != .object) return error.InvalidRenderData;
-    try @import("libpearl").terminal_colors.populate(a, &document, @tagName(captured.application));
+    try @import("libpearl_pure").terminal_colors.populate(a, &document, @tagName(captured.application));
     for ([_][]const u8{ "colors", "base16" }) |section| {
         const colors = document.object.getPtr(section) orelse return error.InvalidRenderData;
         if (colors.* != .object) return error.InvalidRenderData;
@@ -172,7 +172,7 @@ pub fn renderWithContext(a: std.mem.Allocator, captured: provider.Captured, snap
             for ([_][]const u8{ "base03", "base08", "base0a", "base0b", "base0c", "base0d", "base0e" }) |b16_key| {
                 if (base16_ptr.object.getPtr(b16_key)) |entry| if (entry.object.getPtr(variant_tag)) |mode| {
                     if (mode.object.getPtr("color")) |color_val| {
-                        const adjusted = try @import("libpearl").palette_resolver.ensureContrast(a, color_val.string, surface_hex, 4.5);
+                        const adjusted = try @import("libpearl_pure").palette_resolver.ensureContrast(a, color_val.string, surface_hex, 4.5);
                         color_val.* = .{ .string = adjusted };
                     }
                 };
@@ -198,7 +198,7 @@ pub fn renderWithContext(a: std.mem.Allocator, captured: provider.Captured, snap
         const file = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/output-{d}", .{ scratch, i }, 0), 131072, cancel);
         if (file.missing or file.bytes.len == 0 or !std.unicode.utf8ValidateSlice(file.bytes) or std.mem.indexOf(u8, file.bytes, "{{") != null) return error.InvalidProfileOutput;
         if (captured.application == .zed or captured.application == .vscode or captured.application == .pywalfox or captured.application == .sonora) {
-            try @import("libpearl").util.boundedJson(file.bytes, 131072, 16);
+            try @import("libpearl_pure").util.boundedJson(file.bytes, 131072, 16);
             const value = try std.json.parseFromSliceLeaky(std.json.Value, a, file.bytes, .{});
             if (value != .object or (captured.application == .zed and !value.object.contains("themes"))) return error.InvalidProfileOutput;
             if (captured.application == .sonora and (!value.object.contains("theme") or !value.object.contains("name"))) return error.InvalidProfileOutput;
@@ -616,7 +616,7 @@ test "Matugen full JSON renders exact colors through private config and caches t
     const descriptor: profiles.Descriptor = .{ .schema_version = 1, .id = "original.zed", .application = .zed, .adapter = .zed, .name = "Original", .author = "Pearl", .license = "CC0-1.0", .source = "https://example.org/original", .asset_version = "1.0.0", .variants = &.{ .dark, .light }, .templates = &.{.{ .path = "zed.in", .output = "theme.json" }} };
     const captured: provider.Captured = .{ .application = .zed, .id = descriptor.id, .descriptor = descriptor, .templates = &.{.{ .path = "theme.json", .bytes = "{\"themes\":[{\"name\":\"Pearl test\",\"appearance\":\"dark\",\"style\":{\"background\":\"{{colors.surface.default.hex}}\",\"accent\":\"{{colors.primary.default.hex}}\"}}]}" }} };
     const snapshot: provider.Snapshot = .{ .render_json = @embedFile("matugen_fixture"), .profiles = &.{captured} };
-    const expected = try @import("libpearl").theme.matugenPalette(a, snapshot.render_json.?, "dark");
+    const expected = try @import("libpearl_pure").theme.matugenPalette(a, snapshot.render_json.?, "dark");
     const result = try render(a, captured, snapshot, root, cancel);
     try std.testing.expectEqual(@as(usize, 1), result.len);
     try std.testing.expect(std.mem.indexOf(u8, result[0].bytes, expected.surface) != null);
@@ -625,7 +625,7 @@ test "Matugen full JSON renders exact colors through private config and caches t
     var light_snapshot = snapshot;
     light_snapshot.variant = .light;
     const light = try render(a, captured, light_snapshot, root, cancel);
-    const expected_light = try @import("libpearl").theme.matugenPalette(a, snapshot.render_json.?, "light");
+    const expected_light = try @import("libpearl_pure").theme.matugenPalette(a, snapshot.render_json.?, "light");
     try std.testing.expect(std.mem.indexOf(u8, light[0].bytes, expected_light.surface) != null);
     const digest = try save(a, root, snapshot);
     const loaded = try load(a, root, digest);
@@ -643,7 +643,7 @@ test "rendered base16 syntax colors stay readable when Matugen emits black" {
     defer cancel.unref();
     // Matugen derives base16 from the wallpaper and can emit pure black for
     // every ANSI slot, which is invisible on a dark editor surface.
-    var fixture = try @import("libpearl").package_model.parse(std.json.Value, a, @embedFile("matugen_fixture"), 131072);
+    var fixture = try @import("libpearl_pure").package_model.parse(std.json.Value, a, @embedFile("matugen_fixture"), 131072);
     const syntax_keys = [_][]const u8{ "base03", "base08", "base0a", "base0b", "base0c", "base0d", "base0e" };
     for (syntax_keys) |key| {
         const entry = fixture.object.get("base16").?.object.getPtr(key).?;
@@ -663,7 +663,7 @@ test "rendered base16 syntax colors stay readable when Matugen emits black" {
     const style = rendered.object.get("themes").?.array.items[0].object.get("style").?;
     const surface = style.object.get("background").?.string;
     for (syntax_keys) |key| {
-        const ratio = @import("libpearl").palette_resolver.contrast(style.object.get(key).?.string, surface);
+        const ratio = @import("libpearl_pure").palette_resolver.contrast(style.object.get(key).?.string, surface);
         try std.testing.expect(ratio >= 4.5);
     }
 }
@@ -763,8 +763,8 @@ test "all built-in Material templates render complete static palettes and packag
     const cancel = gio.Cancellable.new();
     defer cancel.unref();
     const material = @import("material.zig");
-    var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
-    const authored = try @import("libpearl").palette_resolver.compile(a,
+    var diagnostic: @import("libpearl_pure").palette_model.Diagnostic = .{};
+    const authored = try @import("libpearl_pure").palette_resolver.compile(a,
         \\{"dark":{"surface":"#101c19","on_surface":"#e8f4e9","primary":"#a4dfb0","terminal":{"cursor":"#012abc","bright":{"red":"#feabba"}}}}
     , &diagnostic);
     var context: @import("generator.zig").Context = .{};
