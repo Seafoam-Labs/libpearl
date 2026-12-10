@@ -2,9 +2,8 @@ name: CI
 
 on:
   push:
-    tags: ['v*']
     # Nightly prerelease tags are already validated by nightly.yml before push.
-    tags-ignore: ['v*-nightly']
+    tags: ['v*', '!v*-nightly']
   workflow_dispatch:
   workflow_call:
 
