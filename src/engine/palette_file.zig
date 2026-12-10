@@ -1,5 +1,7 @@
 //! Native file operations for editable palettes and legacy-compatible export.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const io = @import("io.zig");
@@ -26,6 +28,14 @@ pub fn editable(id: []const u8) bool {
     return std.mem.startsWith(u8, id, "local.palette.");
 }
 pub fn load(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic) !File {
+    if (impl_mode.engine_impl) return loadImpl(a, path, cancel, diagnostic);
+    var out: File = undefined;
+    const rc = pearl_palette_file_load(&a, path, cancel, diagnostic, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_palette_file_load(a: *const std.mem.Allocator, path: [*:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic, out: *File) c_int;
+pub fn loadImpl(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic) !File {
     const basename = std.fs.path.basename(path);
     if (!std.mem.endsWith(u8, basename, ".json")) return error.InvalidPaletteName;
     const slug = basename[0 .. basename.len - 5];
@@ -36,6 +46,14 @@ pub fn load(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellable,
 }
 // Imported files need not follow Pearl's local filename convention.
 pub fn inspect(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic) !File {
+    if (impl_mode.engine_impl) return inspectImpl(a, path, cancel, diagnostic);
+    var out: File = undefined;
+    const rc = pearl_palette_file_inspect(&a, path, cancel, diagnostic, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_palette_file_inspect(a: *const std.mem.Allocator, path: [*:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic, out: *File) c_int;
+pub fn inspectImpl(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *model.Diagnostic) !File {
     const file = try io.read(a, path, model.max_bytes, cancel);
     if (file.missing) return error.PaletteFileMissing;
     const document = try compiler.compile(a, file.bytes, diagnostic);
@@ -44,6 +62,14 @@ pub fn inspect(a: std.mem.Allocator, path: [:0]const u8, cancel: ?*gio.Cancellab
     return .{ .id = "", .name = if (document.source.name.len > 0) document.source.name else try a.dupe(u8, name), .document = document };
 }
 pub fn write(a: std.mem.Allocator, name: []const u8, bytes: []const u8, expected: []const u8, cancel: *gio.Cancellable, diagnostic: *model.Diagnostic) !File {
+    if (impl_mode.engine_impl) return writeImpl(a, name, bytes, expected, cancel, diagnostic);
+    var out: File = undefined;
+    const rc = pearl_palette_file_write(&a, name.ptr, name.len, bytes.ptr, bytes.len, expected.ptr, expected.len, cancel, diagnostic, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_palette_file_write(a: *const std.mem.Allocator, name_ptr: [*]const u8, name_len: usize, bytes_ptr: [*]const u8, bytes_len: usize, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable, diagnostic: *model.Diagnostic, out: *File) c_int;
+pub fn writeImpl(a: std.mem.Allocator, name: []const u8, bytes: []const u8, expected: []const u8, cancel: *gio.Cancellable, diagnostic: *model.Diagnostic) !File {
     const path = try filename(a, name);
     _ = try compiler.compile(a, bytes, diagnostic);
     const old = try io.read(a, path, model.max_bytes, cancel);
@@ -55,6 +81,14 @@ pub fn write(a: std.mem.Allocator, name: []const u8, bytes: []const u8, expected
     return load(a, path, cancel, diagnostic);
 }
 pub fn exportPackage(a: std.mem.Allocator, file: File, output: [:0]const u8, publication: model.Publication) !@import("package.zig").Package {
+    if (impl_mode.engine_impl) return exportPackageImpl(a, file, output, publication);
+    var out: @import("package.zig").Package = undefined;
+    const rc = pearl_palette_file_export_package(&a, &file, output, &publication, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_palette_file_export_package(a: *const std.mem.Allocator, file: *const File, output: [*:0]const u8, publication: *const model.Publication, out: *@import("package.zig").Package) c_int;
+pub fn exportPackageImpl(a: std.mem.Allocator, file: File, output: [:0]const u8, publication: model.Publication) !@import("package.zig").Package {
     try publication.validate();
     const c = @import("package.zig").c;
     if (output.len == 0) return error.ThemeArchiveOutputRequired;

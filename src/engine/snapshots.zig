@@ -1,9 +1,17 @@
 //! Bound durable theme history while retaining current and last active snapshots.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const c = @import("package.zig").c;
 const io = @import("io.zig");
 const model = @import("libpearl_pure").package_model;
 pub fn write(a: std.mem.Allocator, directory: [:0]const u8, digest: []const u8, bytes: []const u8) !void {
+    if (impl_mode.engine_impl) return writeImpl(a, directory, digest, bytes);
+    const rc = pearl_snapshots_write(&a, directory, digest.ptr, digest.len, bytes.ptr, bytes.len);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_snapshots_write(a: *const std.mem.Allocator, directory: [*:0]const u8, digest_ptr: [*]const u8, digest_len: usize, bytes_ptr: [*]const u8, bytes_len: usize) c_int;
+pub fn writeImpl(a: std.mem.Allocator, directory: [:0]const u8, digest: []const u8, bytes: []const u8) !void {
     try model.digest(digest);
     const path = try std.fmt.allocPrintSentinel(a, "{s}/{s}.json", .{ directory, digest }, 0);
     const old = try io.read(a, path, 16384, null);
@@ -28,6 +36,12 @@ pub fn write(a: std.mem.Allocator, directory: [:0]const u8, digest: []const u8, 
     try io.atomic(path, bytes, true);
 }
 pub fn prune(a: std.mem.Allocator, directory: [:0]const u8, current: []const u8, previous: []const u8) !void {
+    if (impl_mode.engine_impl) return pruneImpl(a, directory, current, previous);
+    const rc = pearl_snapshots_prune(&a, directory, current.ptr, current.len, previous.ptr, previous.len);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_snapshots_prune(a: *const std.mem.Allocator, directory: [*:0]const u8, current_ptr: [*]const u8, current_len: usize, previous_ptr: [*]const u8, previous_len: usize) c_int;
+pub fn pruneImpl(a: std.mem.Allocator, directory: [:0]const u8, current: []const u8, previous: []const u8) !void {
     const fd = c.open(directory, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (fd < 0) return;
     const dir = c.fdopendir(fd) orelse {

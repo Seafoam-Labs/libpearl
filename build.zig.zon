@@ -1,7 +1,7 @@
 .{
     .name = .libpearl,
     .fingerprint = 0x5c46bd147fcfca2b,
-    .version = "0.1.0",
+    .version = "0.1.1",
     .minimum_zig_version = "0.17.1",
     .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "src", "resources", "README.md", "bindings", "tests", "themes" },
     .dependencies = .{

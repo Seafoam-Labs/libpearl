@@ -1,4 +1,6 @@
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const selection = @import("libpearl_pure").selection;
 const palette = @import("libpearl_pure").theme;
 const style = @import("libpearl_pure").style;
@@ -37,6 +39,14 @@ pub const Resolved = struct {
     }
 };
 pub fn resolve(a: std.mem.Allocator, p: selection.Theme, c: catalog.Catalog, check_revision: bool) !Resolved {
+    if (impl_mode.engine_impl) return resolveImpl(a, p, c, check_revision);
+    var out: Resolved = undefined;
+    const rc = pearl_resolve_resolve(&a, &p, &c, check_revision, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_resolve_resolve(a: *const std.mem.Allocator, p: *const selection.Theme, c: *const catalog.Catalog, check_revision: bool, out: *Resolved) c_int;
+pub fn resolveImpl(a: std.mem.Allocator, p: selection.Theme, c: catalog.Catalog, check_revision: bool) !Resolved {
     if (p.mode == .gtk) return .{};
     if (check_revision and p.catalog_revision.len != 0 and !std.mem.eql(u8, p.catalog_revision, &c.revision)) return error.ThemeCatalogChanged;
     const active = if (p.package_id.len > 0) (try c.get(p.package_id)).package else null;

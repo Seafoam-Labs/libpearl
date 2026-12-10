@@ -1,5 +1,7 @@
 //! Directory-relative immutable package snapshots, including all installation assets.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const model = @import("libpearl_pure").package_model;
 pub const c = @import("pearl_libc");
 const styles = @import("libpearl_pure").style;
@@ -7,6 +9,14 @@ pub const File = struct { path: []const u8, bytes: []const u8 };
 /// Theme paths have a separate contract from plugin IDs (including 69-byte
 /// content-addressed snapshot filenames). Open every component without links.
 pub fn read(a: std.mem.Allocator, base: c_int, path: []const u8, limit: usize) ![]u8 {
+    if (impl_mode.engine_impl) return readImpl(a, base, path, limit);
+    var out: []u8 = undefined;
+    const rc = pearl_package_read(&a, base, path.ptr, path.len, limit, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_package_read(a: *const std.mem.Allocator, base: c_int, path_ptr: [*]const u8, path_len: usize, limit: usize, out: *[]u8) c_int;
+pub fn readImpl(a: std.mem.Allocator, base: c_int, path: []const u8, limit: usize) ![]u8 {
     try model.relative(path);
     var current = c.dup(base);
     if (current < 0) return error.ThemeDirectory;
@@ -42,6 +52,14 @@ pub fn read(a: std.mem.Allocator, base: c_int, path: []const u8, limit: usize) !
 /// Missing members are allowed after interrupted deletion; new/edited members
 /// are rejected by the caller before any further cleanup.
 pub fn remaining(a: std.mem.Allocator, path: [:0]const u8) ![]const File {
+    if (impl_mode.engine_impl) return remainingImpl(a, path);
+    var out: []const File = undefined;
+    const rc = pearl_package_remaining(&a, path, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_package_remaining(a: *const std.mem.Allocator, path: [*:0]const u8, out: *[]const File) c_int;
+pub fn remainingImpl(a: std.mem.Allocator, path: [:0]const u8) ![]const File {
     const fd = c.open(path, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (fd < 0) {
         if (std.posix.errno(fd) == .NOENT) return &.{};
@@ -78,6 +96,14 @@ pub const Package = struct {
     }
 };
 pub fn load(a: std.mem.Allocator, path: [:0]const u8) !Package {
+    if (impl_mode.engine_impl) return loadImpl(a, path);
+    var out: Package = undefined;
+    const rc = pearl_package_load(&a, path, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_package_load(a: *const std.mem.Allocator, path: [*:0]const u8, out: *Package) c_int;
+pub fn loadImpl(a: std.mem.Allocator, path: [:0]const u8) !Package {
     const fd = c.open(path, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (fd < 0) return error.ThemeDirectoryMissing;
     defer _ = c.close(fd);

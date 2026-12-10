@@ -11,12 +11,7 @@ fn fail(out: *dispatch.Result, code: c_int, msg: []const u8) void {
 }
 
 pub fn codeFor(err: anyerror) c_int {
-    return switch (err) {
-        error.Conflict => 8,
-        error.Cancelled => 9,
-        error.InvalidFile, error.InvalidQtPath, error.FileTooLarge, error.InvalidDocument => 1,
-        else => 2,
-    };
+    return dispatch.errIndex(err);
 }
 
 fn empty() std.json.Value {

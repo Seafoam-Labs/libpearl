@@ -1,6 +1,8 @@
 //! Durable, bounded content-addressed image storage. Snapshot references are
 //! committed only after blobs; collection follows successful snapshot pruning.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const assets = @import("assets.zig");
 const pkg = @import("package.zig");
 const model = @import("libpearl_pure").package_model;
@@ -8,6 +10,12 @@ const io = @import("io.zig");
 const c = pkg.c;
 const quota = 256 * 1024 * 1024;
 pub fn save(a: std.mem.Allocator, root: [:0]const u8, blobs: []const assets.Blob) !void {
+    if (impl_mode.engine_impl) return saveImpl(a, root, blobs);
+    const rc = pearl_asset_store_save(&a, root, blobs.ptr, blobs.len);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_asset_store_save(a: *const std.mem.Allocator, root: [*:0]const u8, blobs_ptr: [*]const assets.Blob, blobs_len: usize) c_int;
+pub fn saveImpl(a: std.mem.Allocator, root: [:0]const u8, blobs: []const assets.Blob) !void {
     if (blobs.len == 0) return;
     const fd = try io.directory(a, root, true);
     const dir = c.fdopendir(fd) orelse {
@@ -53,6 +61,14 @@ pub fn save(a: std.mem.Allocator, root: [:0]const u8, blobs: []const assets.Blob
     for (missing.items) |blob| try io.atomic(try std.fmt.allocPrintSentinel(a, "/proc/self/fd/{d}/{s}", .{ fd, blob.digest }, 0), blob.bytes, true);
 }
 pub fn load(a: std.mem.Allocator, root: [:0]const u8, images: []const assets.Image) ![]const assets.Blob {
+    if (impl_mode.engine_impl) return loadImpl(a, root, images);
+    var out: []const assets.Blob = undefined;
+    const rc = pearl_asset_store_load(&a, root, images.ptr, images.len, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_asset_store_load(a: *const std.mem.Allocator, root: [*:0]const u8, images_ptr: [*]const assets.Image, images_len: usize, out: *[]const assets.Blob) c_int;
+pub fn loadImpl(a: std.mem.Allocator, root: [:0]const u8, images: []const assets.Image) ![]const assets.Blob {
     try assets.bounds(images);
     if (images.len == 0) return &.{};
     const fd = c.open(root, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
@@ -69,6 +85,12 @@ pub fn load(a: std.mem.Allocator, root: [:0]const u8, images: []const assets.Ima
     return blobs.items;
 }
 pub fn prune(a: std.mem.Allocator, root: [:0]const u8, snapshots: [:0]const u8) !void {
+    if (impl_mode.engine_impl) return pruneImpl(a, root, snapshots);
+    const rc = pearl_asset_store_prune(&a, root, snapshots);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_asset_store_prune(a: *const std.mem.Allocator, root: [*:0]const u8, snapshots: [*:0]const u8) c_int;
+pub fn pruneImpl(a: std.mem.Allocator, root: [:0]const u8, snapshots: [:0]const u8) !void {
     var refs: std.StringHashMap(void) = .init(a);
     const snapshot_fd = c.open(snapshots, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (snapshot_fd < 0) return;

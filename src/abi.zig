@@ -28,6 +28,7 @@ export fn pearl_themes_dispatch(op: [*:0]const u8, input: [*:0]const u8, out: *d
 const provider = @import("engine/theme_provider.zig");
 const generator = @import("engine/generator.zig");
 const catalog_mod = @import("engine/catalog.zig");
+const assets_mod = @import("engine/assets.zig");
 
 fn optSlice(ptr: ?[*]const u8, len: usize) ?[]const u8 {
     return if (ptr) |p| p[0..len] else null;
@@ -288,4 +289,250 @@ export fn pearl_list_setup(factory: *gtk.SignalListItemFactory, object: *gobject
 }
 export fn pearl_list_bind(factory: *gtk.SignalListItemFactory, object: *gobject.Object, data: ?*anyopaque) callconv(.c) void {
     widgets.listBind(factory, object, data);
+}
+
+const snapshots_mod = @import("engine/snapshots.zig");
+const publishing_mod = @import("engine/publishing.zig");
+const palette_runtime_mod = @import("engine/palette_runtime.zig");
+const asset_store_mod = @import("engine/asset_store.zig");
+const package_mod = @import("engine/package.zig");
+
+export fn pearl_catalog_roots(alloc: *const std.mem.Allocator, out: *[]const [:0]const u8) c_int {
+    out.* = catalog_mod.rootsImpl(alloc.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_catalog_scan(alloc: *const std.mem.Allocator, out: *catalog_mod.Catalog) c_int {
+    out.* = catalog_mod.scanImpl(alloc.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_snapshots_write(alloc: *const std.mem.Allocator, directory: [*:0]const u8, digest_ptr: [*]const u8, digest_len: usize, bytes_ptr: [*]const u8, bytes_len: usize) c_int {
+    snapshots_mod.writeImpl(alloc.*, std.mem.span(directory), digest_ptr[0..digest_len], bytes_ptr[0..bytes_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_snapshots_prune(alloc: *const std.mem.Allocator, directory: [*:0]const u8, current_ptr: [*]const u8, current_len: usize, previous_ptr: [*]const u8, previous_len: usize) c_int {
+    snapshots_mod.pruneImpl(alloc.*, std.mem.span(directory), current_ptr[0..current_len], previous_ptr[0..previous_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_publishing_build(alloc: *const std.mem.Allocator, path: [*:0]const u8, output: [*:0]const u8, cancel: *gio.Cancellable, out: *[]const u8) c_int {
+    out.* = publishing_mod.buildImpl(alloc.*, std.mem.span(path), std.mem.span(output), cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_runtime_load(alloc: *const std.mem.Allocator, dir_ptr: [*]const u8, dir_len: usize, p: *const @import("libpearl_pure").selection.Theme, out: *?palette_runtime_mod.Record) c_int {
+    out.* = palette_runtime_mod.loadImpl(alloc.*, dir_ptr[0..dir_len], p.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_runtime_save(alloc: *const std.mem.Allocator, dir_ptr: [*]const u8, dir_len: usize, p: *const @import("libpearl_pure").selection.Theme, source: *const @import("libpearl_pure").palette_model.Source, custom: *const @import("engine/resolve.zig").Resolved) c_int {
+    palette_runtime_mod.saveImpl(alloc.*, dir_ptr[0..dir_len], p.*, source.*, custom.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_asset_store_save(alloc: *const std.mem.Allocator, root_z: [*:0]const u8, blobs_ptr: [*]const assets_mod.Blob, blobs_len: usize) c_int {
+    asset_store_mod.saveImpl(alloc.*, std.mem.span(root_z), blobs_ptr[0..blobs_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_asset_store_load(alloc: *const std.mem.Allocator, root_z: [*:0]const u8, images_ptr: [*]const assets_mod.Image, images_len: usize, out: *[]const assets_mod.Blob) c_int {
+    out.* = asset_store_mod.loadImpl(alloc.*, std.mem.span(root_z), images_ptr[0..images_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_asset_store_prune(alloc: *const std.mem.Allocator, root_z: [*:0]const u8, snapshots: [*:0]const u8) c_int {
+    asset_store_mod.pruneImpl(alloc.*, std.mem.span(root_z), std.mem.span(snapshots)) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_package_read(alloc: *const std.mem.Allocator, base: c_int, path_ptr: [*]const u8, path_len: usize, limit: usize, out: *[]u8) c_int {
+    out.* = package_mod.readImpl(alloc.*, base, path_ptr[0..path_len], limit) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_package_remaining(alloc: *const std.mem.Allocator, path: [*:0]const u8, out: *[]const package_mod.File) c_int {
+    out.* = package_mod.remainingImpl(alloc.*, std.mem.span(path)) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_package_load(alloc: *const std.mem.Allocator, path: [*:0]const u8, out: *package_mod.Package) c_int {
+    out.* = package_mod.loadImpl(alloc.*, std.mem.span(path)) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+
+const ap_mod = @import("engine/application_profiles.zig");
+const profiles_mod = @import("engine/matugen_profiles.zig");
+
+export fn pearl_ap_save_runtime(alloc: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, p: *const ap_mod.Input, snapshot: *const provider.Snapshot) c_int {
+    ap_mod.saveRuntimeImpl(alloc.*, root_ptr[0..root_len], p.*, snapshot.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_load_runtime(alloc: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, p: *const ap_mod.Input, out: *?provider.Snapshot) c_int {
+    out.* = ap_mod.loadRuntimeImpl(alloc.*, root_ptr[0..root_len], p.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_save(alloc: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, snapshot: *const provider.Snapshot, out: *[]const u8) c_int {
+    out.* = ap_mod.saveImpl(alloc.*, root_ptr[0..root_len], snapshot.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_load(alloc: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, digest_ptr: [*]const u8, digest_len: usize, out: *provider.Snapshot) c_int {
+    out.* = ap_mod.loadImpl(alloc.*, root_ptr[0..root_len], digest_ptr[0..digest_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_prune(alloc: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, retained_ptr: [*]const []const u8, retained_len: usize) c_int {
+    ap_mod.pruneImpl(alloc.*, root_ptr[0..root_len], retained_ptr[0..retained_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_render(alloc: *const std.mem.Allocator, captured: *const provider.Captured, snapshot: *const provider.Snapshot, scratch_root: [*:0]const u8, cancel: *gio.Cancellable, out: *[]const ap_mod.Output) c_int {
+    out.* = ap_mod.renderImpl(alloc.*, captured.*, snapshot.*, std.mem.span(scratch_root), cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_render_with_context(alloc: *const std.mem.Allocator, captured: *const provider.Captured, snapshot: *const provider.Snapshot, scratch_root: [*:0]const u8, cancel: *gio.Cancellable, context: *generator.Context, out: *[]const ap_mod.Output) c_int {
+    out.* = ap_mod.renderWithContextImpl(alloc.*, captured.*, snapshot.*, std.mem.span(scratch_root), cancel, context) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_review_starship(alloc: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, out: *ap_mod.Review) c_int {
+    out.* = ap_mod.reviewStarshipImpl(alloc.*, config_ptr[0..config_len], snapshot.*, cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_install_starship(alloc: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable) c_int {
+    ap_mod.installStarshipImpl(alloc.*, config_ptr[0..config_len], snapshot.*, expected_ptr[0..expected_len], cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_install_starship_guarded(alloc: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable, guard: *const @import("engine/publication.zig").Guard) c_int {
+    ap_mod.installStarshipGuardedImpl(alloc.*, config_ptr[0..config_len], snapshot.*, expected_ptr[0..expected_len], cancel, guard.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_reconcile(alloc: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, enabled: bool, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, out: *profiles_mod.Status) c_int {
+    out.* = ap_mod.reconcileImpl(alloc.*, config_ptr[0..config_len], enabled, snapshot.*, cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_reconcile_guarded(alloc: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, enabled: bool, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, context: *generator.Context, guard: *const @import("engine/publication.zig").Guard, out: *profiles_mod.Status) c_int {
+    out.* = ap_mod.reconcileGuardedImpl(alloc.*, config_ptr[0..config_len], enabled, snapshot.*, cancel, context, guard.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_ap_verify_package(alloc: *const std.mem.Allocator, path: [*:0]const u8, outdir_ptr: [*]const u8, outdir_len: usize, cancel: *gio.Cancellable, out: *[]const u8) c_int {
+    out.* = ap_mod.verifyPackageImpl(alloc.*, std.mem.span(path), outdir_ptr[0..outdir_len], cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+
+const repository_mod = @import("engine/repository.zig");
+const github_mod = @import("engine/github.zig");
+const install_mod = @import("engine/install.zig");
+const resolve_mod = @import("engine/resolve.zig");
+const palette_file_mod = @import("engine/palette_file.zig");
+const archive_writer_mod = @import("engine/archive_writer.zig");
+
+export fn pearl_assets_validate(alloc: *const std.mem.Allocator, id_ptr: [*]const u8, id_len: usize, bytes_ptr: [*]const u8, bytes_len: usize, out: *assets_mod.Validated) c_int {
+    out.* = assets_mod.validateImpl(alloc.*, id_ptr[0..id_len], bytes_ptr[0..bytes_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_assets_resource_bytes(alloc: *const std.mem.Allocator, blob: *const assets_mod.Blob, out: *[]u8) c_int {
+    out.* = assets_mod.resourceBytesImpl(alloc.*, blob.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_repository_sources(alloc: *const std.mem.Allocator, out: *repository_mod.Sources) c_int {
+    out.* = repository_mod.sourcesImpl(alloc.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_repository_save_sources(alloc: *const std.mem.Allocator, value: *const repository_mod.Sources) c_int {
+    repository_mod.saveSourcesImpl(alloc.*, value.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_repository_download(alloc: *const std.mem.Allocator, address_ptr: [*]const u8, address_len: usize, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress, out: *[]const u8) c_int {
+    out.* = repository_mod.downloadImpl(alloc.*, address_ptr[0..address_len], max, cancel, report) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_repository_refresh(alloc: *const std.mem.Allocator, source: *const repository_mod.Source, address_ptr: [*]const u8, address_len: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress, out: *repository_mod.Page) c_int {
+    out.* = repository_mod.refreshImpl(alloc.*, source.*, address_ptr[0..address_len], cancel, report) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_github_index(alloc: *const std.mem.Allocator, source: *const repository_mod.Source, address_ptr: [*]const u8, address_len: usize, cancel: *gio.Cancellable, out: *repository_mod.Index) c_int {
+    out.* = github_mod.indexImpl(alloc.*, source.*, address_ptr[0..address_len], cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_github_load(alloc: *const std.mem.Allocator, release: *const repository_mod.Release, cancel: *gio.Cancellable, progress: ?*@import("libpearl_pure").progress.Progress, out: *package_mod.Package) c_int {
+    out.* = github_mod.loadImpl(alloc.*, release.*, cancel, progress) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_install_read_files(alloc: *const std.mem.Allocator, bytes_ptr: [*]const u8, bytes_len: usize, cancel: ?*gio.Cancellable, out: *[]const package_mod.File) c_int {
+    out.* = install_mod.readFilesImpl(alloc.*, bytes_ptr[0..bytes_len], cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_install_remove_tree(alloc: *const std.mem.Allocator, path: [*:0]const u8) c_int {
+    install_mod.removeTreeImpl(alloc.*, std.mem.span(path)) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_resolve_resolve(alloc: *const std.mem.Allocator, p: *const @import("libpearl_pure").selection.Theme, c: *const catalog_mod.Catalog, check_revision: bool, out: *resolve_mod.Resolved) c_int {
+    out.* = resolve_mod.resolveImpl(alloc.*, p.*, c.*, check_revision) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_file_load(alloc: *const std.mem.Allocator, path: [*:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *@import("libpearl_pure").palette_model.Diagnostic, out: *palette_file_mod.File) c_int {
+    out.* = palette_file_mod.loadImpl(alloc.*, std.mem.span(path), cancel, diagnostic) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_file_inspect(alloc: *const std.mem.Allocator, path: [*:0]const u8, cancel: ?*gio.Cancellable, diagnostic: *@import("libpearl_pure").palette_model.Diagnostic, out: *palette_file_mod.File) c_int {
+    out.* = palette_file_mod.inspectImpl(alloc.*, std.mem.span(path), cancel, diagnostic) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_file_write(alloc: *const std.mem.Allocator, name_ptr: [*]const u8, name_len: usize, bytes_ptr: [*]const u8, bytes_len: usize, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable, diagnostic: *@import("libpearl_pure").palette_model.Diagnostic, out: *palette_file_mod.File) c_int {
+    out.* = palette_file_mod.writeImpl(alloc.*, name_ptr[0..name_len], bytes_ptr[0..bytes_len], expected_ptr[0..expected_len], cancel, diagnostic) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_palette_file_export_package(alloc: *const std.mem.Allocator, file: *const palette_file_mod.File, output: [*:0]const u8, publication: *const @import("libpearl_pure").palette_model.Publication, out: *package_mod.Package) c_int {
+    out.* = palette_file_mod.exportPackageImpl(alloc.*, file.*, std.mem.span(output), publication.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_archive_writer_pack(alloc: *const std.mem.Allocator, files_ptr: [*]const package_mod.File, files_len: usize, out: *[]const u8) c_int {
+    out.* = archive_writer_mod.packImpl(alloc.*, files_ptr[0..files_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+
+const discovery_mod = @import("engine/discovery.zig");
+const publication_mod = @import("engine/publication.zig");
+
+export fn pearl_store_init(alloc: *const std.mem.Allocator, out: *install_mod.Store) c_int {
+    out.* = install_mod.Store.initImpl(alloc.*) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_store_deinit(self: *const install_mod.Store) void {
+    install_mod.Store.deinitImpl(self.*);
+}
+export fn pearl_store_receipt(self: *const install_mod.Store, id_ptr: [*]const u8, id_len: usize, out: *?install_mod.Receipt) c_int {
+    out.* = install_mod.Store.receiptImpl(self.*, id_ptr[0..id_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_store_publish(self: *install_mod.Store, package: *const package_mod.Package, origin_ptr: [*]const u8, origin_len: usize, out: *install_mod.Receipt) c_int {
+    out.* = install_mod.Store.publishImpl(self, package.*, origin_ptr[0..origin_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_store_remove(self: *install_mod.Store, id_ptr: [*]const u8, id_len: usize) c_int {
+    install_mod.Store.removeImpl(self, id_ptr[0..id_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_store_rollback(self: *install_mod.Store, id_ptr: [*]const u8, id_len: usize, out: *install_mod.Receipt) c_int {
+    out.* = install_mod.Store.rollbackImpl(self, id_ptr[0..id_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_store_unpack(self: *install_mod.Store, bytes_ptr: [*]const u8, bytes_len: usize, cancel: *gio.Cancellable, out: *package_mod.Package) c_int {
+    out.* = install_mod.Store.unpackImpl(self, bytes_ptr[0..bytes_len], cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_discovery_start(self: *discovery_mod.Discovery, app: *gio.Application, context: *anyopaque, changed: *const anyopaque) c_int {
+    const cb: *const fn (*anyopaque) void = @ptrCast(@alignCast(changed));
+    discovery_mod.Discovery.startImpl(self, app, context, cb) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_discovery_stop(self: *discovery_mod.Discovery) void {
+    discovery_mod.Discovery.stopImpl(self);
+}
+export fn pearl_discovery_request(self: *discovery_mod.Discovery) void {
+    discovery_mod.Discovery.requestImpl(self);
+}
+export fn pearl_gate_advance(self: *publication_mod.Gate) u64 {
+    return publication_mod.Gate.advanceImpl(self);
+}
+export fn pearl_guard_begin(self: *const publication_mod.Guard, cancel: *gio.Cancellable) c_int {
+    publication_mod.Guard.beginImpl(self.*, cancel) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_guard_end(self: *const publication_mod.Guard) void {
+    publication_mod.Guard.endImpl(self.*);
+}
+export fn pearl_assets_provider_init(blobs_ptr: [*]const assets_mod.Blob, blobs_len: usize, out: *assets_mod.Provider) c_int {
+    out.* = assets_mod.Provider.initImpl(blobs_ptr[0..blobs_len]) catch |err| return dispatch_impl.codeFor(err);
+    return 0;
+}
+export fn pearl_assets_provider_deinit(self: *assets_mod.Provider) void {
+    assets_mod.Provider.deinitImpl(self);
 }

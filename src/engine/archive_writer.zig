@@ -1,10 +1,24 @@
 //! Native author tooling: reproducible metadata, ordinary files only, exclusive output.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const model = @import("libpearl_pure").package_model;
 const c = @import("pearl_archive");
+const pkg = @import("package.zig");
 /// Packs any list of `{ path, bytes }` members: theme packages and appearance
 /// bundles share one reproducible archive format.
 pub fn pack(a: std.mem.Allocator, files: anytype) ![]const u8 {
+    const concrete = try a.alloc(pkg.File, files.len);
+    defer a.free(concrete);
+    for (files, 0..) |f, i| concrete[i] = .{ .path = f.path, .bytes = f.bytes };
+    if (impl_mode.engine_impl) return packImpl(a, concrete);
+    var out: []const u8 = undefined;
+    const rc = pearl_archive_writer_pack(&a, concrete.ptr, concrete.len, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_archive_writer_pack(a: *const std.mem.Allocator, files_ptr: [*]const pkg.File, files_len: usize, out: *[]const u8) c_int;
+pub fn packImpl(a: std.mem.Allocator, files: []const pkg.File) ![]const u8 {
     const archive = c.archive_write_new() orelse return error.ThemeArchive;
     defer _ = c.archive_write_free(archive);
     if (c.archive_write_set_format_pax_restricted(archive) != c.ARCHIVE_OK or c.archive_write_add_filter_gzip(archive) != c.ARCHIVE_OK) return error.ThemeArchive;

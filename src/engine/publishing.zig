@@ -1,6 +1,8 @@
 //! Offline native publication builder. Produces validated archives and a complete
 //! generation of indexes in a new directory; never contacts or publishes to GitHub.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const model = @import("libpearl_pure").package_model;
 const repository = @import("repository.zig");
@@ -13,6 +15,14 @@ pub const Input = struct {
     packages: []const struct { path: []const u8, url: []const u8, description: []const u8 = "" },
 };
 pub fn build(a: std.mem.Allocator, path: [:0]const u8, output: [:0]const u8, cancel: *gio.Cancellable) ![]const u8 {
+    if (impl_mode.engine_impl) return buildImpl(a, path, output, cancel);
+    var out: []const u8 = undefined;
+    const rc = pearl_publishing_build(&a, path, output, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_publishing_build(a: *const std.mem.Allocator, path: [*:0]const u8, output: [*:0]const u8, cancel: *gio.Cancellable, out: *[]const u8) c_int;
+pub fn buildImpl(a: std.mem.Allocator, path: [:0]const u8, output: [:0]const u8, cancel: *gio.Cancellable) ![]const u8 {
     const file = try io.read(a, path, 1048576, cancel);
     if (file.missing) return error.PublicationInputMissing;
     const input = try model.parse(Input, a, file.bytes, 1048576);

@@ -1,5 +1,7 @@
 //! Archive installation with bounded extraction, ownership checks and a recovery journal.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const glib = @import("glib2");
 const gio = @import("gio2");
 const io = @import("io.zig");
@@ -19,6 +21,13 @@ pub const Store = struct {
     state: [:0]const u8,
     lock: c_int,
     pub fn init(a: std.mem.Allocator) !Store {
+        if (impl_mode.engine_impl) return initImpl(a);
+        var out: Store = undefined;
+        const rc = pearl_store_init(&a, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn initImpl(a: std.mem.Allocator) !Store {
         const root = try std.fmt.allocPrintSentinel(a, "{s}/pearl/themes", .{std.mem.span(glib.getUserDataDir())}, 0);
         const state = try std.fmt.allocPrintSentinel(a, "{s}/pearl/themes", .{std.mem.span(glib.getUserStateDir())}, 0);
         try io.mkdir(root);
@@ -37,6 +46,10 @@ pub const Store = struct {
         return self;
     }
     pub fn deinit(self: Store) void {
+        if (impl_mode.engine_impl) return deinitImpl(self);
+        pearl_store_deinit(&self);
+    }
+    pub fn deinitImpl(self: Store) void {
         _ = c.close(self.lock);
     }
     fn path(self: Store, suffix: []const u8) ![:0]const u8 {
@@ -47,6 +60,13 @@ pub const Store = struct {
         return std.fmt.allocPrintSentinel(self.a, "{s}/{s}{s}.json", .{ self.state, if (previous) "previous-" else "", id }, 0);
     }
     pub fn receipt(self: Store, id: []const u8) !?Receipt {
+        if (impl_mode.engine_impl) return receiptImpl(self, id);
+        var out: ?Receipt = undefined;
+        const rc = pearl_store_receipt(&self, id.ptr, id.len, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn receiptImpl(self: Store, id: []const u8) !?Receipt {
         const file = try io.read(self.a, try self.record(id, false), 65536, null);
         if (file.missing) return null;
         const value = try model.parse(Receipt, self.a, file.bytes, 65536);
@@ -132,6 +152,13 @@ pub const Store = struct {
         if (!std.mem.eql(u8, &package.digest, old.digest)) return error.ThemeEdited;
     }
     pub fn publish(self: *Store, package: pkg.Package, origin: []const u8) !Receipt {
+        if (impl_mode.engine_impl) return publishImpl(self, package, origin);
+        var out: Receipt = undefined;
+        const rc = pearl_store_publish(self, &package, origin.ptr, origin.len, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn publishImpl(self: *Store, package: pkg.Package, origin: []const u8) !Receipt {
         const id = package.manifest.id;
         try self.checkPrevious(id);
         const destination = try self.path(id);
@@ -173,6 +200,11 @@ pub const Store = struct {
         return next;
     }
     pub fn remove(self: *Store, id: []const u8) !void {
+        if (impl_mode.engine_impl) return removeImpl(self, id);
+        const rc = pearl_store_remove(self, id.ptr, id.len);
+        if (rc != 0) return dispatch.codeError(rc);
+    }
+    pub fn removeImpl(self: *Store, id: []const u8) !void {
         const old = try self.receipt(id) orelse return error.UnmanagedTheme;
         const path_ = try self.path(id);
         const package = try pkg.load(self.a, path_);
@@ -193,11 +225,25 @@ pub const Store = struct {
         try self.recover();
     }
     pub fn rollback(self: *Store, id: []const u8) !Receipt {
+        if (impl_mode.engine_impl) return rollbackImpl(self, id);
+        var out: Receipt = undefined;
+        const rc = pearl_store_rollback(self, id.ptr, id.len, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn rollbackImpl(self: *Store, id: []const u8) !Receipt {
         const old = try self.receipt(id) orelse return error.UnmanagedTheme;
         const previous = try pkg.load(self.a, try self.path(try std.fmt.allocPrint(self.a, ".previous-{s}", .{id})));
         return self.publish(previous, old.origin);
     }
     pub fn unpack(self: *Store, bytes: []const u8, cancel: *gio.Cancellable) !pkg.Package {
+        if (impl_mode.engine_impl) return unpackImpl(self, bytes, cancel);
+        var out: pkg.Package = undefined;
+        const rc = pearl_store_unpack(self, bytes.ptr, bytes.len, cancel, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn unpackImpl(self: *Store, bytes: []const u8, cancel: *gio.Cancellable) !pkg.Package {
         if (bytes.len > model.max_bytes) return error.ThemeArchiveLimit;
         const handle = archive.archive_read_new() orelse return error.ThemeArchive;
         defer _ = archive.archive_read_free(handle);
@@ -252,6 +298,14 @@ pub const Store = struct {
 /// but returning members instead of staging a theme directory. Appearance
 /// bundles use it to read their fixed member set without a theme manifest.
 pub fn readFiles(a: std.mem.Allocator, bytes: []const u8, cancel: ?*gio.Cancellable) ![]const pkg.File {
+    if (impl_mode.engine_impl) return readFilesImpl(a, bytes, cancel);
+    var out: []const pkg.File = undefined;
+    const rc = pearl_install_read_files(&a, bytes.ptr, bytes.len, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_install_read_files(a: *const std.mem.Allocator, bytes_ptr: [*]const u8, bytes_len: usize, cancel: ?*gio.Cancellable, out: *[]const pkg.File) c_int;
+pub fn readFilesImpl(a: std.mem.Allocator, bytes: []const u8, cancel: ?*gio.Cancellable) ![]const pkg.File {
     if (bytes.len > model.max_bytes) return error.ThemeArchiveLimit;
     const handle = archive.archive_read_new() orelse return error.ThemeArchive;
     defer _ = archive.archive_read_free(handle);
@@ -300,6 +354,12 @@ fn crashPoint(point: []const u8) void {
     }
 }
 pub fn removeTree(a: std.mem.Allocator, path: [:0]const u8) anyerror!void {
+    if (impl_mode.engine_impl) return removeTreeImpl(a, path);
+    const rc = pearl_install_remove_tree(&a, path);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_install_remove_tree(a: *const std.mem.Allocator, path: [*:0]const u8) c_int;
+pub fn removeTreeImpl(a: std.mem.Allocator, path: [:0]const u8) anyerror!void {
     const fd = c.open(path, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (fd < 0) {
         if (std.posix.errno(fd) == .NOENT) return;
@@ -320,3 +380,10 @@ pub fn removeTree(a: std.mem.Allocator, path: [:0]const u8) anyerror!void {
     }
     if (c.rmdir(path) != 0) return error.ThemeRemoveFailed;
 }
+extern fn pearl_store_init(a: *const std.mem.Allocator, out: *Store) c_int;
+extern fn pearl_store_deinit(self: *const Store) void;
+extern fn pearl_store_receipt(self: *const Store, id_ptr: [*]const u8, id_len: usize, out: *?Receipt) c_int;
+extern fn pearl_store_publish(self: *Store, package: *const pkg.Package, origin_ptr: [*]const u8, origin_len: usize, out: *Receipt) c_int;
+extern fn pearl_store_remove(self: *Store, id_ptr: [*]const u8, id_len: usize) c_int;
+extern fn pearl_store_rollback(self: *Store, id_ptr: [*]const u8, id_len: usize, out: *Receipt) c_int;
+extern fn pearl_store_unpack(self: *Store, bytes_ptr: [*]const u8, bytes_len: usize, cancel: *gio.Cancellable, out: *pkg.Package) c_int;

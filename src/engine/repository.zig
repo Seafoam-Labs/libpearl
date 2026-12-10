@@ -1,5 +1,7 @@
 //! HTTPS community indexes and bounded downloads, implemented natively in Zig.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const model = @import("libpearl_pure").package_model;
@@ -52,6 +54,14 @@ pub fn url(value: []const u8) !void {
     if (!std.mem.eql(u8, parsed.scheme, "https") or parsed.host == null or parsed.user != null or parsed.password != null or parsed.fragment != null) return error.HttpsRequired;
 }
 pub fn sources(a: std.mem.Allocator) !Sources {
+    if (impl_mode.engine_impl) return sourcesImpl(a);
+    var out: Sources = undefined;
+    const rc = pearl_repository_sources(&a, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_repository_sources(a: *const std.mem.Allocator, out: *Sources) c_int;
+pub fn sourcesImpl(a: std.mem.Allocator) !Sources {
     const path = try sourcePath(a);
     const file = try io.read(a, path, 65536, null);
     if (file.missing) return .{ .sources = if (default_enabled) &.{default_source} else &.{} };
@@ -72,6 +82,12 @@ fn sourcePath(a: std.mem.Allocator) ![:0]const u8 {
     return std.fmt.allocPrintSentinel(a, "{s}/pearl/theme-repositories.json", .{std.mem.span(glib.getUserConfigDir())}, 0);
 }
 pub fn saveSources(a: std.mem.Allocator, value: Sources) !void {
+    if (impl_mode.engine_impl) return saveSourcesImpl(a, value);
+    const rc = pearl_repository_save_sources(&a, &value);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_repository_save_sources(a: *const std.mem.Allocator, value: *const Sources) c_int;
+pub fn saveSourcesImpl(a: std.mem.Allocator, value: Sources) !void {
     try validateSources(value);
     const path = try sourcePath(a);
     try io.mkdir(try a.dupeSentinel(u8, std.fs.path.dirname(path).?, 0));
@@ -133,6 +149,14 @@ fn progress(context: *Download, total: c.curl_off_t, received: c.curl_off_t, _: 
     return context.cancel.isCancelled();
 }
 pub fn download(a: std.mem.Allocator, address: []const u8, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) ![]const u8 {
+    if (impl_mode.engine_impl) return downloadImpl(a, address, max, cancel, report);
+    var out: []const u8 = undefined;
+    const rc = pearl_repository_download(&a, address.ptr, address.len, max, cancel, report, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_repository_download(a: *const std.mem.Allocator, address_ptr: [*]const u8, address_len: usize, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress, out: *[]const u8) c_int;
+pub fn downloadImpl(a: std.mem.Allocator, address: []const u8, max: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) ![]const u8 {
     try url(address);
     if (c.pthread_once(&curl_once, initializeCurl) != 0 or !curl_ready) return error.NetworkUnavailable;
     const handle = c.curl_easy_init() orelse return error.NetworkUnavailable;
@@ -187,6 +211,14 @@ fn quota(directory: [:0]const u8, maximum: usize, additions: usize) !void {
     }
 }
 pub fn refresh(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) !Page {
+    if (impl_mode.engine_impl) return refreshImpl(a, source, address, cancel, report);
+    var out: Page = undefined;
+    const rc = pearl_repository_refresh(&a, &source, address.ptr, address.len, cancel, report, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_repository_refresh(a: *const std.mem.Allocator, source: *const Source, address_ptr: [*]const u8, address_len: usize, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress, out: *Page) c_int;
+pub fn refreshImpl(a: std.mem.Allocator, source: Source, address: []const u8, cancel: *gio.Cancellable, report: ?*@import("libpearl_pure").progress.Progress) !Page {
     const path = try cachePath(a, source, address);
     const bytes = fetchIndex(a, source, address, cancel, report) catch |err| {
         if (err == error.Cancelled) return err;

@@ -2,7 +2,7 @@
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
-const mode = @import("build_options");
+const impl_mode = @import("build_options");
 const dispatch = @import("dispatch.zig");
 pub const a = std.heap.c_allocator;
 pub const Read = struct { bytes: []const u8, etag: ?[:0]const u8 = null, missing: bool = false, hash: [64]u8 };
@@ -42,7 +42,7 @@ fn etag(alloc: std.mem.Allocator, path: [:0]const u8) ![:0]const u8 {
     return alloc.dupeSentinel(u8, std.mem.span(info.getEtag() orelse return error.ReadFailed), 0);
 }
 pub fn read(alloc: std.mem.Allocator, path: [:0]const u8, limit: ?usize, cancel: ?*gio.Cancellable) !Read {
-    if (mode.engine_impl) return readImpl(alloc, path, limit, cancel);
+    if (impl_mode.engine_impl) return readImpl(alloc, path, limit, cancel);
     var parsed = try dispatch.call(alloc, "io.read", .{ .path = path, .limit = limit, .cancel = dispatch.cancelPtr(cancel) });
     defer parsed.deinit();
     return readFromJson(alloc, parsed.value.object);
@@ -76,7 +76,7 @@ pub fn readImpl(alloc: std.mem.Allocator, path: [:0]const u8, limit: ?usize, can
     return .{ .bytes = bytes[0..used], .etag = tag, .hash = digest(bytes[0..used]) };
 }
 pub fn mkdir(path: [:0]const u8) !void {
-    if (mode.engine_impl) return mkdirImpl(path);
+    if (impl_mode.engine_impl) return mkdirImpl(path);
     var parsed = try dispatch.call(a, "io.mkdir", .{ .path = path });
     parsed.deinit();
 }
@@ -85,7 +85,7 @@ pub fn mkdirImpl(path: [:0]const u8) !void {
 }
 /// GIO checks etag again at replacement; first creation uses link's no-replace guarantee.
 pub fn replace(path: [:0]const u8, bytes: []const u8, expected: Read, cancel: ?*gio.Cancellable) !void {
-    if (mode.engine_impl) return replaceImpl(path, bytes, expected, cancel);
+    if (impl_mode.engine_impl) return replaceImpl(path, bytes, expected, cancel);
     var arena = std.heap.ArenaAllocator.init(a);
     defer arena.deinit();
     const alloc = arena.allocator();
@@ -110,7 +110,7 @@ pub fn replaceImpl(path: [:0]const u8, bytes: []const u8, expected: Read, cancel
     if (ok == 0) return error.SaveFailed;
 }
 pub fn atomic(path: [:0]const u8, bytes: []const u8, exclusive: bool) !void {
-    if (mode.engine_impl) return atomicImpl(path, bytes, exclusive);
+    if (impl_mode.engine_impl) return atomicImpl(path, bytes, exclusive);
     var arena = std.heap.ArenaAllocator.init(a);
     defer arena.deinit();
     const alloc = arena.allocator();
@@ -145,7 +145,7 @@ pub fn atomicImpl(path: [:0]const u8, bytes: []const u8, exclusive: bool) !void 
 /// Open a directory by absolute path component-wise without following links,
 /// optionally creating missing components. Shared by asset storage and Qt.
 pub fn directory(alloc: std.mem.Allocator, path: []const u8, create: bool) !c_int {
-    if (mode.engine_impl) return directoryImpl(alloc, path, create);
+    if (impl_mode.engine_impl) return directoryImpl(alloc, path, create);
     var parsed = try dispatch.call(alloc, "io.directory", .{ .path = path, .create = create });
     defer parsed.deinit();
     return @intCast(parsed.value.object.get("fd").?.integer);

@@ -1,6 +1,8 @@
 //! Event-driven theme catalogs. One bounded worker, one pending scan, no idle
 //! polling and no activation side effects. GTK/GIO watches stay on the main loop.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
@@ -26,6 +28,11 @@ pub const Discovery = struct {
     maximum: c_uint = 0,
     rebuild_required: bool = false,
     pub fn start(self: *Discovery, app: *gio.Application, context: *anyopaque, changed: *const fn (*anyopaque) void) !void {
+        if (impl_mode.engine_impl) return startImpl(self, app, context, changed);
+        const rc = pearl_discovery_start(self, app, context, @ptrCast(changed));
+        if (rc != 0) return dispatch.codeError(rc);
+    }
+    pub fn startImpl(self: *Discovery, app: *gio.Application, context: *anyopaque, changed: *const fn (*anyopaque) void) !void {
         self.app = app;
         self.context = context;
         self.changed = changed;
@@ -35,6 +42,10 @@ pub const Discovery = struct {
         self.request();
     }
     pub fn stop(self: *Discovery) void {
+        if (impl_mode.engine_impl) return stopImpl(self);
+        pearl_discovery_stop(self);
+    }
+    pub fn stopImpl(self: *Discovery) void {
         self.active = false;
         self.timers();
         self.clear();
@@ -60,6 +71,10 @@ pub const Discovery = struct {
         self.watches.clearRetainingCapacity();
     }
     pub fn request(self: *Discovery) void {
+        if (impl_mode.engine_impl) return requestImpl(self);
+        pearl_discovery_request(self);
+    }
+    pub fn requestImpl(self: *Discovery) void {
         if (!self.active) return;
         self.rebuild_required = true;
         self.requested +|= 1;
@@ -309,3 +324,6 @@ test "local discovery detects missing roots, nested edits and removal without id
     try @import("install.zig").removeTree(alloc, package_root);
     try callbacks.wait(&discovery, previous);
 }
+extern fn pearl_discovery_start(self: *Discovery, app: *gio.Application, context: *anyopaque, changed: *const anyopaque) c_int;
+extern fn pearl_discovery_stop(self: *Discovery) void;
+extern fn pearl_discovery_request(self: *Discovery) void;

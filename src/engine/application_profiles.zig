@@ -1,6 +1,8 @@
 //! Post-commit application rendering and conditional ownership. All paths are
 //! selected by built-in adapters; no profile hooks or contributed destinations.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const profiles = @import("matugen_profiles.zig");
@@ -27,11 +29,25 @@ fn runtimeKey(a: std.mem.Allocator, p: Input) ![]const u8 {
     }, .{})));
 }
 pub fn saveRuntime(a: std.mem.Allocator, root: []const u8, p: Input, snapshot: provider.Snapshot) !void {
+    if (impl_mode.engine_impl) return saveRuntimeImpl(a, root, p, snapshot);
+    const rc = pearl_ap_save_runtime(&a, root.ptr, root.len, &p, &snapshot);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_ap_save_runtime(a: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, p: *const Input, snapshot: *const provider.Snapshot) c_int;
+pub fn saveRuntimeImpl(a: std.mem.Allocator, root: []const u8, p: Input, snapshot: provider.Snapshot) !void {
     const bytes = try std.json.Stringify.valueAlloc(a, Runtime{ .key = try runtimeKey(a, p), .snapshot = snapshot }, .{});
     if (bytes.len > max_snapshot) return error.ProfileSnapshotLimit;
     try io.atomic(try std.fmt.allocPrintSentinel(a, "{s}/matugen/runtime.json", .{root}, 0), bytes, false);
 }
 pub fn loadRuntime(a: std.mem.Allocator, root: []const u8, p: Input) !?provider.Snapshot {
+    if (impl_mode.engine_impl) return loadRuntimeImpl(a, root, p);
+    var out: ?provider.Snapshot = undefined;
+    const rc = pearl_ap_load_runtime(&a, root.ptr, root.len, &p, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_load_runtime(a: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, p: *const Input, out: *?provider.Snapshot) c_int;
+pub fn loadRuntimeImpl(a: std.mem.Allocator, root: []const u8, p: Input) !?provider.Snapshot {
     const file = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/matugen/runtime.json", .{root}, 0), max_snapshot, null);
     if (file.missing) return null;
     const runtime = try model.parse(Runtime, a, file.bytes, max_snapshot);
@@ -44,6 +60,14 @@ pub fn snapshotPath(a: std.mem.Allocator, root: []const u8, digest: []const u8) 
     return std.fmt.allocPrintSentinel(a, "{s}/matugen/snapshots/{s}.json", .{ root, digest }, 0);
 }
 pub fn save(a: std.mem.Allocator, root: []const u8, snapshot: provider.Snapshot) ![]const u8 {
+    if (impl_mode.engine_impl) return saveImpl(a, root, snapshot);
+    var out: []const u8 = undefined;
+    const rc = pearl_ap_save(&a, root.ptr, root.len, &snapshot, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_save(a: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, snapshot: *const provider.Snapshot, out: *[]const u8) c_int;
+pub fn saveImpl(a: std.mem.Allocator, root: []const u8, snapshot: provider.Snapshot) ![]const u8 {
     const bytes = try std.json.Stringify.valueAlloc(a, snapshot, .{});
     if (bytes.len > max_snapshot) return error.ProfileSnapshotLimit;
     const digest = try a.dupe(u8, &model.hash(bytes));
@@ -71,6 +95,14 @@ pub fn save(a: std.mem.Allocator, root: []const u8, snapshot: provider.Snapshot)
     return digest;
 }
 pub fn load(a: std.mem.Allocator, root: []const u8, digest: []const u8) !provider.Snapshot {
+    if (impl_mode.engine_impl) return loadImpl(a, root, digest);
+    var out: provider.Snapshot = undefined;
+    const rc = pearl_ap_load(&a, root.ptr, root.len, digest.ptr, digest.len, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_load(a: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, digest_ptr: [*]const u8, digest_len: usize, out: *provider.Snapshot) c_int;
+pub fn loadImpl(a: std.mem.Allocator, root: []const u8, digest: []const u8) !provider.Snapshot {
     const file = try io.read(a, try snapshotPath(a, root, digest), max_snapshot, null);
     if (file.missing or !std.mem.eql(u8, &file.hash, digest)) return error.ProfileSnapshotCorrupt;
     const result = try model.parse(provider.Snapshot, a, file.bytes, max_snapshot);
@@ -94,6 +126,12 @@ fn validateSnapshot(result: provider.Snapshot) !void {
     }
 }
 pub fn prune(a: std.mem.Allocator, root: []const u8, retained: []const []const u8) !void {
+    if (impl_mode.engine_impl) return pruneImpl(a, root, retained);
+    const rc = pearl_ap_prune(&a, root.ptr, root.len, retained.ptr, retained.len);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_ap_prune(a: *const std.mem.Allocator, root_ptr: [*]const u8, root_len: usize, retained_ptr: [*]const []const u8, retained_len: usize) c_int;
+pub fn pruneImpl(a: std.mem.Allocator, root: []const u8, retained: []const []const u8) !void {
     const path = try std.fmt.allocPrintSentinel(a, "{s}/matugen/snapshots", .{root}, 0);
     const fd = c.open(path, c.O_RDONLY | c.O_DIRECTORY | c.O_NOFOLLOW | c.O_CLOEXEC);
     if (fd < 0) return;
@@ -120,10 +158,26 @@ pub fn prune(a: std.mem.Allocator, root: []const u8, retained: []const []const u
 }
 pub const Output = struct { name: []const u8, bytes: []const u8, expected: ?[64]u8 = null };
 pub fn render(a: std.mem.Allocator, captured: provider.Captured, snapshot: provider.Snapshot, scratch_root: [:0]const u8, cancel: *gio.Cancellable) ![]const Output {
+    if (impl_mode.engine_impl) return renderImpl(a, captured, snapshot, scratch_root, cancel);
+    var out: []const Output = undefined;
+    const rc = pearl_ap_render(&a, &captured, &snapshot, scratch_root, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_render(a: *const std.mem.Allocator, captured: *const provider.Captured, snapshot: *const provider.Snapshot, scratch_root: [*:0]const u8, cancel: *gio.Cancellable, out: *[]const Output) c_int;
+pub fn renderImpl(a: std.mem.Allocator, captured: provider.Captured, snapshot: provider.Snapshot, scratch_root: [:0]const u8, cancel: *gio.Cancellable) ![]const Output {
     var context: @import("generator.zig").Context = .{};
     return renderWithContext(a, captured, snapshot, scratch_root, cancel, &context);
 }
 pub fn renderWithContext(a: std.mem.Allocator, captured: provider.Captured, snapshot: provider.Snapshot, scratch_root: [:0]const u8, cancel: *gio.Cancellable, context: *@import("generator.zig").Context) ![]const Output {
+    if (impl_mode.engine_impl) return renderWithContextImpl(a, captured, snapshot, scratch_root, cancel, context);
+    var out: []const Output = undefined;
+    const rc = pearl_ap_render_with_context(&a, &captured, &snapshot, scratch_root, cancel, context, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_render_with_context(a: *const std.mem.Allocator, captured: *const provider.Captured, snapshot: *const provider.Snapshot, scratch_root: [*:0]const u8, cancel: *gio.Cancellable, context: *@import("generator.zig").Context, out: *[]const Output) c_int;
+pub fn renderWithContextImpl(a: std.mem.Allocator, captured: provider.Captured, snapshot: provider.Snapshot, scratch_root: [:0]const u8, cancel: *gio.Cancellable, context: *@import("generator.zig").Context) ![]const Output {
     if (captured.error_code != null or captured.descriptor == null) return error.ProfileUnavailable;
     const input = snapshot.render_json orelse return error.CompleteRenderPaletteUnavailable;
     const version = try context.getVersion(a, cancel);
@@ -335,6 +389,14 @@ fn installFlatpaks(a: std.mem.Allocator, config: []const u8, state: [:0]const u8
 }
 pub const Review = struct { digest: []const u8, current: []const u8, proposed: []const u8, profile: []const u8, destination: []const u8 };
 pub fn reviewStarship(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, cancel: *gio.Cancellable) !Review {
+    if (impl_mode.engine_impl) return reviewStarshipImpl(a, config, snapshot, cancel);
+    var out: Review = undefined;
+    const rc = pearl_ap_review_starship(&a, config.ptr, config.len, &snapshot, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_review_starship(a: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, out: *Review) c_int;
+pub fn reviewStarshipImpl(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, cancel: *gio.Cancellable) !Review {
     if (snapshot.error_code != null) return error.ProfileUnavailable;
     var selected: ?provider.Captured = null;
     for (snapshot.profiles) |profile| if (profile.application == .starship) {
@@ -351,9 +413,21 @@ pub fn reviewStarship(a: std.mem.Allocator, config: []const u8, snapshot: provid
     return .{ .digest = try a.dupe(u8, &model.hash(identity)), .current = current.bytes, .proposed = generated[0].bytes, .profile = profile.id, .destination = path };
 }
 pub fn installStarship(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, expected: []const u8, cancel: *gio.Cancellable) !void {
+    if (impl_mode.engine_impl) return installStarshipImpl(a, config, snapshot, expected, cancel);
+    const rc = pearl_ap_install_starship(&a, config.ptr, config.len, &snapshot, expected.ptr, expected.len, cancel);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_ap_install_starship(a: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable) c_int;
+pub fn installStarshipImpl(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, expected: []const u8, cancel: *gio.Cancellable) !void {
     return installStarshipGuarded(a, config, snapshot, expected, cancel, .{});
 }
 pub fn installStarshipGuarded(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, expected: []const u8, cancel: *gio.Cancellable, guard: @import("publication.zig").Guard) !void {
+    if (impl_mode.engine_impl) return installStarshipGuardedImpl(a, config, snapshot, expected, cancel, guard);
+    const rc = pearl_ap_install_starship_guarded(&a, config.ptr, config.len, &snapshot, expected.ptr, expected.len, cancel, &guard);
+    if (rc != 0) return dispatch.codeError(rc);
+}
+extern fn pearl_ap_install_starship_guarded(a: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, snapshot: *const provider.Snapshot, expected_ptr: [*]const u8, expected_len: usize, cancel: *gio.Cancellable, guard: *const @import("publication.zig").Guard) c_int;
+pub fn installStarshipGuardedImpl(a: std.mem.Allocator, config: []const u8, snapshot: provider.Snapshot, expected: []const u8, cancel: *gio.Cancellable, guard: @import("publication.zig").Guard) !void {
     try model.digest(expected);
     const state = try std.fmt.allocPrintSentinel(a, "{s}/pearl/matugen", .{config}, 0);
     const fd = try safe.directory(a, state, true);
@@ -369,6 +443,14 @@ pub fn installStarshipGuarded(a: std.mem.Allocator, config: []const u8, snapshot
     try install(a, config, state, .starship, &.{.{ .name = "starship.toml", .bytes = review.proposed }}, cancel, true);
 }
 pub fn reconcile(a: std.mem.Allocator, config: []const u8, enabled: bool, snapshot: provider.Snapshot, cancel: *gio.Cancellable) !profiles.Status {
+    if (impl_mode.engine_impl) return reconcileImpl(a, config, enabled, snapshot, cancel);
+    var out: profiles.Status = undefined;
+    const rc = pearl_ap_reconcile(&a, config.ptr, config.len, enabled, &snapshot, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_reconcile(a: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, enabled: bool, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, out: *profiles.Status) c_int;
+pub fn reconcileImpl(a: std.mem.Allocator, config: []const u8, enabled: bool, snapshot: provider.Snapshot, cancel: *gio.Cancellable) !profiles.Status {
     var context: @import("generator.zig").Context = .{};
     return reconcileGuarded(a, config, enabled, snapshot, cancel, &context, .{});
 }
@@ -459,6 +541,14 @@ fn applyProfile(a: std.mem.Allocator, config: []const u8, state: [:0]const u8, s
     return result;
 }
 pub fn reconcileGuarded(a: std.mem.Allocator, config: []const u8, enabled: bool, snapshot: provider.Snapshot, cancel: *gio.Cancellable, context: *@import("generator.zig").Context, guard: @import("publication.zig").Guard) !profiles.Status {
+    if (impl_mode.engine_impl) return reconcileGuardedImpl(a, config, enabled, snapshot, cancel, context, guard);
+    var out: profiles.Status = undefined;
+    const rc = pearl_ap_reconcile_guarded(&a, config.ptr, config.len, enabled, &snapshot, cancel, context, &guard, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_reconcile_guarded(a: *const std.mem.Allocator, config_ptr: [*]const u8, config_len: usize, enabled: bool, snapshot: *const provider.Snapshot, cancel: *gio.Cancellable, context: *@import("generator.zig").Context, guard: *const @import("publication.zig").Guard, out: *profiles.Status) c_int;
+pub fn reconcileGuardedImpl(a: std.mem.Allocator, config: []const u8, enabled: bool, snapshot: provider.Snapshot, cancel: *gio.Cancellable, context: *@import("generator.zig").Context, guard: @import("publication.zig").Guard) !profiles.Status {
     var status: profiles.Status = .{};
     for (&status.targets, std.enums.values(profiles.Application)) |*target, app| target.application = app;
     if (enabled) if (snapshot.error_code) |code| {
@@ -713,6 +803,14 @@ test "all attributed Seafoam templates render supported variants and Starship re
 /// Explicit author/CI verification. Renders data in isolated temporary storage;
 /// no adapter installation, user configuration, contributed command or hook.
 pub fn verifyPackage(a: std.mem.Allocator, path: [:0]const u8, output_directory: []const u8, cancel: *gio.Cancellable) ![]const u8 {
+    if (impl_mode.engine_impl) return verifyPackageImpl(a, path, output_directory, cancel);
+    var out: []const u8 = undefined;
+    const rc = pearl_ap_verify_package(&a, path, output_directory.ptr, output_directory.len, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_ap_verify_package(a: *const std.mem.Allocator, path: [*:0]const u8, outdir_ptr: [*]const u8, outdir_len: usize, cancel: *gio.Cancellable, out: *[]const u8) c_int;
+pub fn verifyPackageImpl(a: std.mem.Allocator, path: [:0]const u8, output_directory: []const u8, cancel: *gio.Cancellable) ![]const u8 {
     const package = try @import("package.zig").load(a, path);
     if (output_directory.len > 0) {
         if (!std.fs.path.isAbsolute(output_directory)) return error.AbsolutePublicationPathRequired;

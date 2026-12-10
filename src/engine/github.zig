@@ -1,5 +1,7 @@
 //! Discover and install declarative themes directly from a public GitHub tree.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const model = @import("libpearl_pure").package_model;
@@ -134,6 +136,14 @@ pub fn validate(snapshot: Snapshot, release: repository.Release, source: reposit
     if (!std.mem.eql(u8, origin.repository, snapshot.repository) or !std.mem.eql(u8, release.sha256, &try releaseDigest(arena.allocator(), snapshot))) return error.ThemeDownloadDigestMismatch;
 }
 pub fn index(a: std.mem.Allocator, source: repository.Source, address: []const u8, cancel: *gio.Cancellable) !repository.Index {
+    if (impl_mode.engine_impl) return indexImpl(a, source, address, cancel);
+    var out: repository.Index = undefined;
+    const rc = pearl_github_index(&a, &source, address.ptr, address.len, cancel, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_github_index(a: *const std.mem.Allocator, source: *const repository.Source, address_ptr: [*]const u8, address_len: usize, cancel: *gio.Cancellable, out: *repository.Index) c_int;
+pub fn indexImpl(a: std.mem.Allocator, source: repository.Source, address: []const u8, cancel: *gio.Cancellable) !repository.Index {
     const target = (try location(address)) orelse return error.InvalidGithubRepository;
     const origin = (try location(source.url)) orelse return error.InvalidGithubRepository;
     if (!std.mem.eql(u8, target.repository, origin.repository)) return error.RepositoryIdentityMismatch;
@@ -192,6 +202,14 @@ pub fn index(a: std.mem.Allocator, source: repository.Source, address: []const u
     return .{ .schema_version = 3, .repository_id = source.id, .releases = releases.items, .next = if (end < manifests.items.len) try std.fmt.allocPrint(a, "https://github.com/{s}?ref={s}&offset={d}", .{ target.repository, revision, end }) else null };
 }
 pub fn load(a: std.mem.Allocator, release: repository.Release, cancel: *gio.Cancellable, progress: ?*Progress) !pkg.Package {
+    if (impl_mode.engine_impl) return loadImpl(a, release, cancel, progress);
+    var out: pkg.Package = undefined;
+    const rc = pearl_github_load(&a, &release, cancel, progress, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_github_load(a: *const std.mem.Allocator, release: *const repository.Release, cancel: *gio.Cancellable, progress: ?*Progress, out: *pkg.Package) c_int;
+pub fn loadImpl(a: std.mem.Allocator, release: repository.Release, cancel: *gio.Cancellable, progress: ?*Progress) !pkg.Package {
     const snapshot = release.github orelse return error.InvalidGithubRepository;
     const root = try std.fmt.allocPrintSentinel(a, "{s}/pearl/theme-downloads", .{std.mem.span(glib.getUserCacheDir())}, 0);
     try io.mkdir(root);

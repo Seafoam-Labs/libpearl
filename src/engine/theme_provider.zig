@@ -8,7 +8,7 @@ const profiles = @import("matugen_profiles.zig");
 const material = @import("material.zig");
 const pkg = @import("package.zig");
 const io = @import("io.zig");
-const mode = @import("build_options");
+const impl_mode = @import("build_options");
 const dispatch = @import("dispatch.zig");
 
 fn optPtr(s: ?[]const u8) ?[*]const u8 {
@@ -38,7 +38,7 @@ pub const Catalog = struct {
     }
 };
 pub fn roots(a: std.mem.Allocator) ![]const [:0]const u8 {
-    if (mode.engine_impl) return rootsImpl(&a);
+    if (impl_mode.engine_impl) return rootsImpl(&a);
     var out: []const [:0]const u8 = undefined;
     const rc = pearl_provider_roots(&a, &out);
     if (rc != 0) return dispatch.codeError(rc);
@@ -52,7 +52,7 @@ pub fn rootsImpl(ap: *const std.mem.Allocator) ![]const [:0]const u8 {
     return paths;
 }
 pub fn catalog(a: std.mem.Allocator, themes: @import("catalog.zig").Catalog) !Catalog {
-    if (mode.engine_impl) return catalogImpl(&a, themes);
+    if (impl_mode.engine_impl) return catalogImpl(&a, themes);
     var out: Catalog = undefined;
     const rc = pearl_provider_catalog(&a, &themes, &out);
     if (rc != 0) return dispatch.codeError(rc);
@@ -164,7 +164,7 @@ pub const Snapshot = struct {
     variant: enum { dark, light } = .dark,
 };
 pub fn capture(a: std.mem.Allocator, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !Snapshot {
-    if (mode.engine_impl) return captureImpl(&a, p, dynamic_json, image, cancel, scratch, context);
+    if (impl_mode.engine_impl) return captureImpl(&a, p, dynamic_json, image, cancel, scratch, context);
     var out: Snapshot = undefined;
     const rc = pearl_provider_capture(&a, &p, optPtr(dynamic_json), optLen(dynamic_json), optPtr(image), optLen(image), cancel, scratch, context, &out);
     if (rc != 0) return dispatch.codeError(rc);
@@ -247,7 +247,7 @@ pub fn baseMaterial(p: Input) bool {
 
 /// The template selection identity deliberately excludes wallpaper bytes/path.
 pub fn selectionKey(a: std.mem.Allocator, p: Input) ![]const u8 {
-    if (mode.engine_impl) return selectionKeyImpl(&a, p);
+    if (impl_mode.engine_impl) return selectionKeyImpl(&a, p);
     var out: []const u8 = undefined;
     const rc = pearl_provider_selection_key(&a, &p, &out);
     if (rc != 0) return dispatch.codeError(rc);
@@ -284,7 +284,7 @@ pub fn wallpaperColors(p: Input) bool {
 
 /// Refresh colors without consulting mutable catalogs or template files.
 pub fn refreshColors(a: std.mem.Allocator, result: *Snapshot, p: Input, dynamic_json: ?[]const u8, image: ?[]const u8, cancel: *gio.Cancellable, scratch: [:0]const u8, context: *generator.Context) !void {
-    if (mode.engine_impl) return refreshColorsImpl(&a, result, p, dynamic_json, image, cancel, scratch, context);
+    if (impl_mode.engine_impl) return refreshColorsImpl(&a, result, p, dynamic_json, image, cancel, scratch, context);
     const rc = pearl_provider_refresh(&a, result, &p, optPtr(dynamic_json), optLen(dynamic_json), optPtr(image), optLen(image), cancel, scratch, context);
     if (rc != 0) return dispatch.codeError(rc);
 }

@@ -1,6 +1,8 @@
 //! Static PNG validation and memory-only GResource providers. Package paths are
 //! never handed to GTK, and supplied GResource containers are never accepted.
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const model = @import("libpearl_pure").package_model;
 pub const c = @import("pearl_png");
 const Resource = opaque {};
@@ -22,6 +24,14 @@ pub const Blob = @import("libpearl_pure").asset_model.Blob;
 pub const Validated = struct { image: Image, blob: Blob };
 
 pub fn validate(a: std.mem.Allocator, id: []const u8, bytes: []const u8) !Validated {
+    if (impl_mode.engine_impl) return validateImpl(a, id, bytes);
+    var out: Validated = undefined;
+    const rc = pearl_assets_validate(&a, id.ptr, id.len, bytes.ptr, bytes.len, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_assets_validate(a: *const std.mem.Allocator, id_ptr: [*]const u8, id_len: usize, bytes_ptr: [*]const u8, bytes_len: usize, out: *Validated) c_int;
+pub fn validateImpl(a: std.mem.Allocator, id: []const u8, bytes: []const u8) !Validated {
     try model.identifier(id);
     if (bytes.len > max_image or bytes.len < 33 or !std.mem.startsWith(u8, bytes, "\x89PNG\r\n\x1a\n")) return error.InvalidThemeImage;
     // Strip ancillary chunks before the decoder sees compressed metadata. Check
@@ -105,6 +115,14 @@ pub fn uri(a: std.mem.Allocator, digest: []const u8) ![]const u8 {
 /// One full-path GVDB entry avoids directory tables; only direct CSS lookups are
 /// needed. Every offset/length is produced here, never copied from a package.
 pub fn resourceBytes(a: std.mem.Allocator, blob: Blob) ![]u8 {
+    if (impl_mode.engine_impl) return resourceBytesImpl(a, blob);
+    var out: []u8 = undefined;
+    const rc = pearl_assets_resource_bytes(&a, &blob, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_assets_resource_bytes(a: *const std.mem.Allocator, blob: *const Blob, out: *[]u8) c_int;
+pub fn resourceBytesImpl(a: std.mem.Allocator, blob: Blob) ![]u8 {
     try model.digest(blob.digest);
     if (blob.bytes.len > max_image or !std.mem.eql(u8, &model.hash(blob.bytes), blob.digest)) return error.ThemeAssetDigestMismatch;
     const path = try std.fmt.allocPrint(a, "/org/aqueous/Pearl/theme-assets/{s}.png", .{blob.digest});
@@ -139,6 +157,10 @@ fn put(bytes: []u8, offset: usize, value: u32) void {
 pub const Provider = struct {
     resources: std.ArrayList(*Resource) = .empty,
     pub fn deinit(self: *Provider) void {
+        if (impl_mode.engine_impl) return deinitImpl(self);
+        pearl_assets_provider_deinit(self);
+    }
+    pub fn deinitImpl(self: *Provider) void {
         for (self.resources.items) |r| {
             g_resources_unregister(r);
             g_resource_unref(r);
@@ -147,6 +169,13 @@ pub const Provider = struct {
         self.* = .{};
     }
     pub fn init(blobs: []const Blob) !Provider {
+        if (impl_mode.engine_impl) return initImpl(blobs);
+        var out: Provider = undefined;
+        const rc = pearl_assets_provider_init(blobs.ptr, blobs.len, &out);
+        if (rc != 0) return dispatch.codeError(rc);
+        return out;
+    }
+    pub fn initImpl(blobs: []const Blob) !Provider {
         var self: Provider = .{};
         errdefer self.deinit();
         const a = std.heap.c_allocator;
@@ -207,3 +236,5 @@ test "PNG validation decodes transparent pixels, rejects corruption and dimensio
     try std.testing.expectError(error.ThemeImageDimensions, validate(a, "texture", encoded));
     try std.testing.expectError(error.DuplicateThemeAsset, bounds(&.{ good.image, good.image }));
 }
+extern fn pearl_assets_provider_init(blobs_ptr: [*]const Blob, blobs_len: usize, out: *Provider) c_int;
+extern fn pearl_assets_provider_deinit(self: *Provider) void;

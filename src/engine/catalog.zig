@@ -1,4 +1,6 @@
 const std = @import("std");
+const impl_mode = @import("build_options");
+const dispatch = @import("dispatch.zig");
 const glib = @import("glib2");
 const pkg = @import("package.zig");
 const model = @import("libpearl_pure").package_model;
@@ -32,6 +34,14 @@ pub const Catalog = struct {
     }
 };
 pub fn roots(a: std.mem.Allocator) ![]const [:0]const u8 {
+    if (impl_mode.engine_impl) return rootsImpl(a);
+    var out: []const [:0]const u8 = undefined;
+    const rc = pearl_catalog_roots(&a, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_catalog_roots(a: *const std.mem.Allocator, out: *[]const [:0]const u8) c_int;
+pub fn rootsImpl(a: std.mem.Allocator) ![]const [:0]const u8 {
     var result: std.ArrayList([:0]const u8) = .empty;
     try result.append(a, try std.fmt.allocPrintSentinel(a, "{s}/pearl/themes", .{std.mem.span(glib.getUserDataDir())}, 0));
     const dirs: [*:null]const ?[*:0]const u8 = @ptrCast(glib.getSystemDataDirs());
@@ -47,6 +57,14 @@ pub fn roots(a: std.mem.Allocator) ![]const [:0]const u8 {
     return result.items;
 }
 pub fn scan(a: std.mem.Allocator) !Catalog {
+    if (impl_mode.engine_impl) return scanImpl(a);
+    var out: Catalog = undefined;
+    const rc = pearl_catalog_scan(&a, &out);
+    if (rc != 0) return dispatch.codeError(rc);
+    return out;
+}
+extern fn pearl_catalog_scan(a: *const std.mem.Allocator, out: *Catalog) c_int;
+pub fn scanImpl(a: std.mem.Allocator) !Catalog {
     var entries: std.ArrayList(Entry) = .empty;
     var diagnostics: std.ArrayList(Diagnostic) = .empty;
     var count: usize = 0;

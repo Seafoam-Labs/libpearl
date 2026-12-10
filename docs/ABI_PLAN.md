@@ -245,9 +245,24 @@ Done and validated:
   cycle). Engine files compile in two modes via `build_options.engine_impl`:
   true inside the core `.so`, false in the consumer-facing module where
   flipped functions dispatch through the boundary.
-- **Flipped so far**: `io` (JSON dispatch) and `theme_provider`
-  (capture/refreshColors/selectionKey/catalog/roots via out-param externs).
-  50 exported symbols, gate green.
+- **Flipped: all runtime stateful engine namespaces.** `io`, `theme_provider`,
+  `application_profiles`, `assets`, `asset_store`, `catalog`, `install`,
+  `discovery`, `github`, `repository`, `publishing`, `publication`,
+  `palette_file`, `palette_runtime`, `snapshots`, `archive_writer`, `package`,
+  `resolve`, plus struct methods (`install.Store`, `discovery.Discovery`,
+  `publication.Gate/Guard`, `assets.Provider`). 107 exported symbols, gate
+  green. Consumers now compile only types, pure/comptime helpers and thin
+  dispatch wrappers — no engine implementation.
+- **Error identity preserved**: the boundary returns an index into a global
+  comptime error vocabulary (`dispatch.error_names`, derived from all libpearl
+  src); `codeError` maps it back via `@field(anyerror, …)` so callers and tests
+  see the exact original error (e.g. `InvalidThemePath`, `ThemeArchive`), not a
+  coarse code.
+- **Comptime-generic stays source by design**: `archive_writer.pack(anytype)`
+  keeps its generic signature but converts to `[]const package.File` at the
+  boundary; `package_model.parse`, `generator` and `Resolved.jsonStringify`
+  are comptime hooks and remain source-shared (they cannot cross a stable ABI,
+  same as Zig std).
 - Validation: libpearl source+facade tests and ABI gate green; Pearl build and
   unit tests green in **both** linkage modes (in-tree static and installed
   system-core); phyto/dome/coral build+test green; session suites green
@@ -264,13 +279,12 @@ Deviations from the draft, deliberate:
   (a naive ptrCast read slice lengths as pointers — caught by the session
   suite, fixed and covered by it).
 
-Remaining (P3 rest):
-- Flip the remaining stateful engine namespaces so consumers compile no
-  engine impl: `application_profiles`, `assets`, `asset_store`, `catalog`,
-  `install`, `discovery`, `github`, `repository`, `publishing`, `publication`,
-  `palette_file`, `palette_runtime`, `snapshots`, `archive_writer`, `package`,
-  and the stateful parts of `qt`/`resolve`. Pure namespaces
-  (`matugen_profiles`, `application_adapters`, `generator`, …) stay
-  source-shared by design.
-- Engine runtime libs join the package `depends` once fully flipped; the
-  explicit core-only-update distro property test lands with it.
+Remaining (release / distro, not engine extraction):
+- Engine runtime libs (curl/archive/png) join the libpearl package `depends`
+  (already linked by the facade for the static-dev path); flip consumer
+  recipes' `depends` accordingly when packaging the shared core.
+- The explicit core-only-update distro property test (install core, rebuild a
+  consumer once, then update core alone and observe the change) lands with the
+  release/packaging step.
+- Release sequence: commits/pushes, PR merge, `v0.1.1` tag, Shelly package
+  builds — awaiting authorization.

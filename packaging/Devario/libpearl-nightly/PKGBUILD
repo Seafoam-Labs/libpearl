@@ -4,7 +4,7 @@
 # makedepends resolve against the prerelease; conflicts with the stable package
 # so only one installed source tree owns /usr/share/zig/libpearl.
 pkgname=libpearl-nightly
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Zig + GTK4 presentation library, theme engine and i18n primitives extracted from Pearl (nightly prerelease)'
 arch=('x86_64')
@@ -19,7 +19,7 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "$srcdir/libpearl"
-    printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf '0.1.1.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {

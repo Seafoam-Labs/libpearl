@@ -4,13 +4,13 @@
 # application. Zig consumers build against the installed source tree; Pearl's
 # release recipe depends on this package (makedepends) instead of building it.
 pkgname=libpearl
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Zig + GTK4 presentation library, theme engine and i18n primitives extracted from Pearl'
 arch=('x86_64')
 url='https://github.com/Seafoam-Labs/libpearl'
 license=('GPL-3.0-only')
-depends=('gtk4' 'glib2')
+depends=('gtk4' 'glib2' 'curl' 'libarchive' 'libpng')
 makedepends=('zig=0.17.1' 'pkgconf' 'libpng' 'libarchive' 'curl')
 source=("libpearl-$pkgver.tar.gz::https://codeload.github.com/Seafoam-Labs/libpearl/tar.gz/7cdbcc883e5921b86ff1f7cda6321440d33eeca4")
 sha256sums=('7e16216cbd07fdd0d7e5f4e476154acb589da787364dc71efc51be3777bcf031')
