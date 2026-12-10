@@ -35,9 +35,12 @@ jobs:
       - name: Skip when the prerelease already covers HEAD
         id: check
         run: |
+          ver=$(sed -n 's/^[[:space:]]*\.version = "\([^"]*\)".*/\1/p' build.zig.zon)
+          tag="v$ver-nightly"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           head=$(git rev-parse HEAD)
-          if git rev-parse -q --verify refs/tags/nightly >/dev/null; then
-            tagged=$(git rev-parse 'refs/tags/nightly^{commit}')
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            tagged=$(git rev-parse "refs/tags/$tag^{commit}")
           else
             tagged=none
           fi
@@ -50,17 +53,18 @@ jobs:
       - name: Move the nightly tag to HEAD
         if: steps.check.outputs.unchanged == 'false'
         run: |
-          git tag -f nightly HEAD
-          git push -f origin refs/tags/nightly
+          git tag -f "${{ steps.check.outputs.tag }}" HEAD
+          git push -f origin "refs/tags/${{ steps.check.outputs.tag }}"
 
       - name: Create or refresh the prerelease
         if: steps.check.outputs.unchanged == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          tag='${{ steps.check.outputs.tag }}'
           notes="Nightly prerelease of $(git rev-parse --short HEAD) ($(date -u +%Y-%m-%d)). Validated by the Nightly workflow; not a release candidate."
-          if gh release view nightly >/dev/null 2>&1; then
-            gh release edit nightly --prerelease --title 'Nightly prerelease' --notes "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --prerelease --title 'Nightly prerelease' --notes "$notes"
           else
-            gh release create nightly --prerelease --title 'Nightly prerelease' --notes "$notes"
+            gh release create "$tag" --prerelease --title 'Nightly prerelease' --notes "$notes"
           fi
