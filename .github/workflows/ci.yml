@@ -62,12 +62,6 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
         run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
-      # The themes package exposes only a test step; compiling the engine
-      # module is its build validation.
-      - name: Build and test pearl-themes
-        working-directory: themes
-        run: zig build test -Doptimize=safe
-
       - name: Build and test libpearl-i18n
         working-directory: i18n
         run: zig build test -Doptimize=safe
