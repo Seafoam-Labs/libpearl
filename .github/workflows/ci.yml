@@ -30,6 +30,17 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             libgtk-4-dev libglib2.0-dev pkg-config libpng-dev libarchive-dev libcurl4-openssl-dev
 
+      # The engine tests spawn `matugen --version` (render-cache key) and the
+      # generator probes; Ubuntu has no matugen package, so pin the release.
+      - name: Install matugen
+        run: |
+          curl -fsSL -o /tmp/matugen.tar.gz \
+            https://github.com/InioX/matugen/releases/download/v4.2.0/matugen-4.2.0-x86_64.tar.gz
+          echo "a2e3b50e49ed6439999ba3c252ed04fabd98ee4e9d12e5e5dff2e66370569751  /tmp/matugen.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/matugen.tar.gz -C /tmp
+          sudo install -m 0755 /tmp/matugen /usr/local/bin/matugen
+          matugen --version
+
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
         uses: mlugg/setup-zig@v2

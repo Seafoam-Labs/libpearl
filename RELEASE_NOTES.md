@@ -1,22 +1,32 @@
 # libpearl release notes
 
-## 🧩 v0.1.1: The theme engine moves into a shared core
+## 🧩 v0.1.1: One shared core, so a fix reaches every app at once
 
-libpearl 0.1.1 changes how the toolkit ships, not how it looks. The theme engine and widget runtime now live in a single shared core library that applications link against, instead of being compiled into each app separately. The practical win: a fix or a visual refresh in libpearl reaches every installed app from one package update — no per-app rebuild, no waiting on each maintainer.
+libpearl 0.1.1 is about how the toolkit ships, not how it looks. The theme engine and the widget runtime now live in a single shared core library that applications link against, instead of being copied into each app at build time. The practical win is simple: when libpearl gets a fix or a visual refresh, every installed app picks it up from one package update — no per-app rebuild, no waiting on each maintainer to catch up. Your desktop stays consistent, and updates land faster.
 
 ### 🔄 One update, every app
 
-- **A shared core.** Apps link `libpearl-1.so`; updating the libpearl package updates the engine and the look for all of them at once, including apps outside the Pearl repository.
-- **Your code stays the same.** The source-level Zig API is unchanged — widgets, styles, appearance contracts and the theme engine read exactly as before. Only where the code lives moved.
+- **A shared core.** Apps link against `libpearl-1.so`. Updating the libpearl package updates the engine and the look for all of them at once — including apps that live outside the Pearl repository.
+- **Nothing to rewrite.** The source-level Zig API is unchanged: widgets, styles, appearance contracts and the theme engine read exactly as they did in 0.1.0. Only where the code lives moved, so existing apps keep compiling as-is.
+- **Your preferences still travel.** Dark or light, larger text, calmer motion, wallpaper-derived colors — the choices you make on the desktop continue to carry into every app that uses the toolkit.
 
-### 🧱 Built to be packaged
+### 📦 Made to be packaged
 
-- **A guarded boundary.** The core exports a frozen, gated symbol set; exact error identities cross the boundary unchanged, so callers and tests see the same errors as before.
-- **Ready for the distro.** Devario recipes ship a stable and a nightly edition; the nightly tracks a scheduled prerelease so early adopters can follow the engine without waiting for a tag.
+- **A proper dependency.** Pearl and the companion apps now declare libpearl as a package dependency rather than bundling it, so the package manager keeps one authoritative copy on your system.
+- **Stable and nightly.** Devario recipes ship a stable edition and a nightly that follows a scheduled prerelease, so early adopters can track the engine between tags without building from source.
+- **Visual updates without rebuilds.** The stylesheet and icons load from installed data, so a look-and-feel refresh can reach running apps without recompiling anything.
 
-### ✅ Verified
+### 🛡️ Reliability you can check
 
-- All libpearl unit, facade and engine tests pass, plus Pearl's headless session suites (components, matugen, theme packages/publishing/GitHub, appearance) and the Phyto/Dome/Coral companion apps.
+- **A guarded boundary.** The core exports a frozen, gated set of symbols; anything unexpected fails the gate instead of silently shipping.
+- **Same errors as before.** Exact error identities cross the shared boundary unchanged, so callers and tests see precisely the errors they always did — no vague "something went wrong".
+- **Verified end to end.** All libpearl unit, facade and engine tests pass, alongside Pearl's headless session suites (components, matugen, theme packages/publishing/GitHub, appearance) and the Phyto, Dome and Coral companion apps.
+
+### 🙏 Thanks
+
+Thanks to everyone testing the shared core across the shell and the companion apps, and to the early nightly users whose reports shaped the boundary. Onward to 0.2.
+
+[Source on GitHub](https://github.com/Seafoam-Labs/libpearl) · [How Pearl consumes libpearl](https://github.com/Seafoam-Labs/pearl/blob/main/docs/LIBPEARL.md)
 
 ## 🎨 libpearl v0.1.0: Pearl's look and feel, now shared with every app that wants it
 
