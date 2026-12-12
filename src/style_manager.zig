@@ -12,8 +12,8 @@ const theme = @import("libpearl_pure").theme;
 const a = std.heap.c_allocator;
 
 /// Provider priority contract (low to high):
-///   599 native GTK theme, 600 blur/base, 601 library component (this),
-///   602 per-widget overrides, APPLICATION app-local sheets.
+///   599 native GTK theme, 600 blur/base (APPLICATION), 601 library component
+///   (this), 602 per-widget overrides. USER (800) stays above all of them.
 pub const component_priority: c_uint = 601;
 const applied_key = "pearl-style-applied";
 
