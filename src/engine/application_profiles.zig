@@ -441,6 +441,14 @@ pub fn installStarshipGuardedImpl(a: std.mem.Allocator, config: []const u8, snap
     try guard.begin(cancel);
     defer guard.end();
     try install(a, config, state, .starship, &.{.{ .name = "starship.toml", .bytes = review.proposed }}, cancel, true);
+    for (snapshot.profiles) |profile| if (profile.application == .starship) {
+        try io.atomic(try std.fmt.allocPrintSentinel(a, "{s}/starship-reviewed", .{state}, 0), &try starshipTemplate(a, profile), false);
+    };
+}
+/// Later palette changes apply without a review only while the reviewed
+/// profile and its templates stay the same.
+fn starshipTemplate(a: std.mem.Allocator, profile: provider.Captured) ![64]u8 {
+    return model.hash(try std.json.Stringify.valueAlloc(a, .{ .id = profile.id, .origin = profile.origin, .templates = profile.templates }, .{}));
 }
 pub fn reconcile(a: std.mem.Allocator, config: []const u8, enabled: bool, snapshot: provider.Snapshot, cancel: *gio.Cancellable) !profiles.Status {
     if (impl_mode.engine_impl) return reconcileImpl(a, config, enabled, snapshot, cancel);
@@ -521,7 +529,9 @@ fn applyProfile(a: std.mem.Allocator, config: []const u8, state: [:0]const u8, s
     result.state = .activation_required;
     if (application == .starship) {
         const journal = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/starship.json", .{state}, 0), 2 * 1024 * 1024, cancel);
-        if (!journal.missing and (try model.parse(Ledger, a, journal.bytes, 2 * 1024 * 1024)).records.len > 0) {
+        const reviewed = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/starship-reviewed", .{state}, 0), 64, cancel);
+        const same_template = !reviewed.missing and std.mem.eql(u8, reviewed.bytes, &try starshipTemplate(a, profile));
+        if (same_template and !journal.missing and (try model.parse(Ledger, a, journal.bytes, 2 * 1024 * 1024)).records.len > 0) {
             install(a, config, state, .starship, &.{.{ .name = "starship.toml", .bytes = generated[0].bytes }}, cancel, false) catch |err| {
                 result.state = if (err == error.ProfileOwnershipConflict) .conflict else .failed;
                 result.error_code = @errorName(err);
@@ -797,6 +807,17 @@ test "all attributed Seafoam templates render supported variants and Starship re
                 const refreshed = try reviewStarship(a, root, snapshot, cancel);
                 try installStarship(a, root, snapshot, refreshed.digest, cancel);
                 try std.testing.expectEqualStrings(refreshed.proposed, (try io.read(a, path, 131072, cancel)).bytes);
+                var changed = captured;
+                changed.templates = &.{.{ .path = descriptor.templates[0].output, .bytes = "[custom.unreviewed]\ncommand = \"true\"\n" }};
+                _ = try reconcile(a, root, true, .{ .profiles = &.{changed}, .render_json = snapshot.render_json, .variant = .dark }, cancel);
+                try std.testing.expectEqualStrings(refreshed.proposed, (try io.read(a, path, 131072, cancel)).bytes);
+                _ = try reconcile(a, root, true, snapshot, cancel);
+                try std.testing.expectEqualStrings(refreshed.proposed, (try io.read(a, path, 131072, cancel)).bytes);
+                var blocked = captured;
+                blocked.error_code = "ProfileSelectionRequired";
+                const status = try reconcile(a, root, true, .{ .profiles = &.{blocked}, .render_json = snapshot.render_json, .variant = .dark }, cancel);
+                try std.testing.expectEqualStrings("ProfileSelectionRequired", status.targets[@backingInt(profiles.Application.starship)].error_code.?);
+                try std.testing.expectEqualStrings("# changed after review\n", (try io.read(a, path, 131072, cancel)).bytes);
                 _ = try reconcile(a, root, false, .{}, cancel);
                 try std.testing.expectEqualStrings("# changed after review\n", (try io.read(a, path, 131072, cancel)).bytes);
             }
