@@ -55,8 +55,9 @@ See `src/demo.zig` (`zig build demo`) for a complete standalone example.
 Every toplevel carries `pearl-root` plus a palette scope (`pearl-dark`,
 `pearl-light`, `pearl-custom`). Component selectors are `.pearl-root.$scope …`;
 `$scope` is substituted by `theme.scopedCss`. Provider priorities (low→high):
-599 native GTK theme, 600 blur/base, **601 library component (`Style`)**,
-602 per-widget overrides, APPLICATION app-local sheets.
+599 native GTK theme, 600 blur/base (APPLICATION), **601 library component
+(`Style`)**, 602 per-widget overrides. The user's `gtk.css` (USER, 800) stays
+above all of them.
 
 ## Compatibility
 

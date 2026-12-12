@@ -7,13 +7,15 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const gio = @import("gio2");
+const gobject = @import("gobject2");
 const theme = @import("libpearl_pure").theme;
 const a = std.heap.c_allocator;
 
 /// Provider priority contract (low to high):
-///   599 native GTK theme, 600 blur/base, 601 library component (this),
-///   602 per-widget overrides, APPLICATION app-local sheets.
+///   599 native GTK theme, 600 blur/base (APPLICATION), 601 library component
+///   (this), 602 per-widget overrides. USER (800) stays above all of them.
 pub const component_priority: c_uint = 601;
+const applied_key = "pearl-style-applied";
 
 /// Apply the root scope plus surface classes to a widget. Centralizes the
 /// `pearl-root` convention shared by every Pearl surface; the component
@@ -28,6 +30,7 @@ pub const Style = struct {
     provider: *gtk.CssProvider,
     scope: [:0]const u8 = "pearl-dark",
     palette: theme.Palette = theme.dark,
+    owned: ?std.heap.ArenaAllocator = null,
 
     pub fn init(display: *gdk.Display) Style {
         const provider = gtk.CssProvider.new();
@@ -61,16 +64,65 @@ pub const Style = struct {
     pub fn apply(self: *Style, widget: *gtk.Widget) void {
         widget.addCssClass("pearl-root");
         widget.addCssClass(self.scope);
+        widget.as(gobject.Object).setData(applied_key, self);
     }
 
+    /// Copies `new_scope` and `palette`, and moves toplevels tagged by this
+    /// style's `apply` from the old scope class to the new one.
     pub fn setPalette(self: *Style, new_scope: [:0]const u8, palette: theme.Palette) void {
-        self.scope = new_scope;
-        self.palette = palette;
+        var arena = std.heap.ArenaAllocator.init(a);
+        const copy = own(arena.allocator(), new_scope, palette) catch {
+            arena.deinit();
+            return;
+        };
+        self.retag(copy.scope);
+        if (self.owned) |*old| old.deinit();
+        self.owned = arena;
+        self.scope = copy.scope;
+        self.palette = copy.palette;
         self.refresh();
+    }
+
+    fn retag(self: *Style, new_scope: [:0]const u8) void {
+        if (std.mem.eql(u8, self.scope, new_scope)) return;
+        const windows = gtk.Window.getToplevels();
+        var i: c_uint = 0;
+        while (i < windows.getNItems()) : (i += 1) {
+            const object: *gobject.Object = @ptrCast(@alignCast(windows.getItem(i) orelse continue));
+            defer object.unref();
+            const widget = gobject.ext.cast(gtk.Widget, object) orelse continue;
+            if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) continue;
+            if (widget.hasCssClass(self.scope) == 0) continue;
+            widget.removeCssClass(self.scope);
+            widget.addCssClass(new_scope);
+        }
     }
 
     pub fn deinit(self: *Style) void {
         gtk.StyleContext.removeProviderForDisplay(self.display, self.provider.as(gtk.StyleProvider));
         self.provider.unref();
+        if (self.owned) |*arena| arena.deinit();
     }
 };
+
+const Owned = struct { scope: [:0]const u8, palette: theme.Palette };
+
+fn own(allocator: std.mem.Allocator, scope_name: [:0]const u8, palette: theme.Palette) !Owned {
+    var copy = palette;
+    inline for (@typeInfo(theme.Palette).@"struct".field_names) |field| @field(copy, field) = try allocator.dupe(u8, @field(palette, field));
+    return .{ .scope = try allocator.dupeSentinel(u8, scope_name, 0), .palette = copy };
+}
+
+test "setPalette copies its scope and palette" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var name = "pearl-light".*;
+    var surface = "#ffffff".*;
+    var palette = theme.light;
+    palette.surface = &surface;
+    const copy = try own(arena.allocator(), name[0.. :0], palette);
+    name[0] = 'x';
+    surface[1] = '0';
+    try std.testing.expectEqualStrings("pearl-light", copy.scope);
+    try std.testing.expectEqualStrings("#ffffff", copy.palette.surface);
+}

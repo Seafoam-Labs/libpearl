@@ -45,7 +45,7 @@ fn mix(a: std.mem.Allocator, x: []const u8, y: []const u8, weight: u8) ![]const 
 }
 pub fn ensureContrast(a: std.mem.Allocator, color: []const u8, background: []const u8, min_ratio: f64) ![]const u8 {
     if (contrast(color, background) >= min_ratio) return color;
-    const target: []const u8 = if (luminance(background) < 0.5) "#ffffff" else "#000000";
+    const target = foreground(background);
     var weight: u8 = 10;
     while (weight <= 90) : (weight += 10) {
         const adjusted = try mix(a, color, target, weight);
@@ -172,7 +172,10 @@ pub fn compile(a: std.mem.Allocator, bytes: []const u8, d: *model.Diagnostic) !D
     var base16 = model.object();
     var it = base.object.iterator();
     while (it.next()) |item| try base16.object.put(a, item.key_ptr.*, item.value_ptr.*);
-    for ([_][]const u8{ "base00", "base01", "base02", "base03", "base04", "base05", "base06", "base07" }, [_][]const u8{ "surface", "surface_container_low", "surface_container", "outline", "on_surface_variant", "on_surface", "on_surface", "on_surface" }) |key, role| {
+    for ([_][]const u8{ "base00", "base01", "base02" }, [_][]const u8{ "surface", "surface_container_low", "surface_container" }) |key, role| {
+        try base16.object.put(a, key, try modes(a, model.get(dark, role), model.get(light, role)));
+    }
+    for ([_][]const u8{ "base03", "base04", "base05", "base06", "base07" }, [_][]const u8{ "outline", "on_surface_variant", "on_surface", "on_surface", "on_surface" }) |key, role| {
         const dark_hex = try ensureContrast(a, model.get(dark, role), model.get(dark, "surface"), 4.5);
         const light_hex = try ensureContrast(a, model.get(light, role), model.get(light, "surface"), 4.5);
         try base16.object.put(a, key, try modes(a, dark_hex, light_hex));
@@ -271,5 +274,25 @@ test "dark ANSI colors are lightened to meet contrast against the surface" {
     for ([_][]const u8{ "base08", "base0b", "base0a", "base0d", "base0e", "base0c" }) |key| {
         const hex = base16.object.get(key).?.object.get("dark").?.object.get("color").?.string;
         try std.testing.expect(contrast(hex, doc.dark.surface) >= 4.5);
+    }
+}
+
+test "ensureContrast moves toward whichever of black or white contrasts more" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const adjusted = try ensureContrast(arena.allocator(), "#777777", "#808080", 4.5);
+    try std.testing.expect(contrast(adjusted, "#808080") >= 4.5);
+}
+
+test "base16 background slots keep the surface colors" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var d: model.Diagnostic = .{};
+    const doc = try compile(a, "{\"dark\":{\"surface\":\"#101c19\",\"on_surface\":\"#e8f4e9\",\"primary\":\"#a4dfb0\"}}", &d);
+    const full = try @import("package_model.zig").parse(std.json.Value, a, doc.render_json, 131072);
+    const base16 = full.object.get("base16").?;
+    for ([_][]const u8{ "base00", "base01", "base02" }, [_][]const u8{ doc.dark.surface, doc.dark.low, doc.dark.container }) |key, expected| {
+        try std.testing.expectEqualStrings(expected, base16.object.get(key).?.object.get("dark").?.object.get("color").?.string);
     }
 }

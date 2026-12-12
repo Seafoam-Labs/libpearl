@@ -34,7 +34,8 @@ pub const Manifest = struct {
         if (self.schema_version != 1 and self.schema_version != 2) return error.UnsupportedThemeSchema;
         if (self.schema_version == 1 and (self.images.len != 0 or self.profiles.len != 0 or self.defaults.len != 0 or self.render_data != null or self.requires.profile_api != null or self.requires.render_data_api != null or self.requires.style_api == 2)) return error.UnsupportedThemeSchema;
         try identifier(self.id);
-        if (std.mem.startsWith(u8, self.id, "pearl.") or std.mem.startsWith(u8, self.id, "local.palette.")) return error.ReservedThemeId;
+        // Profile origins use the package id; "local" marks the user's own profiles.
+        if (std.mem.eql(u8, self.id, "local") or std.mem.startsWith(u8, self.id, "pearl.") or std.mem.startsWith(u8, self.id, "local.palette.")) return error.ReservedThemeId;
         for ([_][]const u8{ self.name, self.author, self.license, self.source }) |s| try text(s, 256);
         _ = try version(self.asset_version);
         if (self.requires.palette_api) |v| if (v != 1) return error.UnsupportedPaletteApi;
@@ -134,4 +135,6 @@ test "theme contract rejects traversal, ambiguous versions, reserved IDs and unk
     defer arena.deinit();
     try std.testing.expectError(error.UnknownField, parse(APIs, arena.allocator(), "{\"execute\":true}", 65536));
     try std.testing.expectError(error.DuplicateField, parse(APIs, arena.allocator(), "{\"style_api\":1,\"style_api\":1}", 65536));
+    const local: Manifest = .{ .schema_version = 2, .id = "local", .name = "Local", .author = "a", .license = "MIT", .source = "s", .asset_version = "1.0.0", .requires = .{} };
+    try std.testing.expectError(error.ReservedThemeId, local.validate());
 }
