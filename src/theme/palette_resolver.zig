@@ -45,7 +45,7 @@ fn mix(a: std.mem.Allocator, x: []const u8, y: []const u8, weight: u8) ![]const 
 }
 pub fn ensureContrast(a: std.mem.Allocator, color: []const u8, background: []const u8, min_ratio: f64) ![]const u8 {
     if (contrast(color, background) >= min_ratio) return color;
-    const target: []const u8 = if (luminance(background) < 0.5) "#ffffff" else "#000000";
+    const target = foreground(background);
     var weight: u8 = 10;
     while (weight <= 90) : (weight += 10) {
         const adjusted = try mix(a, color, target, weight);
@@ -272,4 +272,11 @@ test "dark ANSI colors are lightened to meet contrast against the surface" {
         const hex = base16.object.get(key).?.object.get("dark").?.object.get("color").?.string;
         try std.testing.expect(contrast(hex, doc.dark.surface) >= 4.5);
     }
+}
+
+test "ensureContrast moves toward whichever of black or white contrasts more" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const adjusted = try ensureContrast(arena.allocator(), "#777777", "#808080", 4.5);
+    try std.testing.expect(contrast(adjusted, "#808080") >= 4.5);
 }
