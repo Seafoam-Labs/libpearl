@@ -172,7 +172,10 @@ pub fn compile(a: std.mem.Allocator, bytes: []const u8, d: *model.Diagnostic) !D
     var base16 = model.object();
     var it = base.object.iterator();
     while (it.next()) |item| try base16.object.put(a, item.key_ptr.*, item.value_ptr.*);
-    for ([_][]const u8{ "base00", "base01", "base02", "base03", "base04", "base05", "base06", "base07" }, [_][]const u8{ "surface", "surface_container_low", "surface_container", "outline", "on_surface_variant", "on_surface", "on_surface", "on_surface" }) |key, role| {
+    for ([_][]const u8{ "base00", "base01", "base02" }, [_][]const u8{ "surface", "surface_container_low", "surface_container" }) |key, role| {
+        try base16.object.put(a, key, try modes(a, model.get(dark, role), model.get(light, role)));
+    }
+    for ([_][]const u8{ "base03", "base04", "base05", "base06", "base07" }, [_][]const u8{ "outline", "on_surface_variant", "on_surface", "on_surface", "on_surface" }) |key, role| {
         const dark_hex = try ensureContrast(a, model.get(dark, role), model.get(dark, "surface"), 4.5);
         const light_hex = try ensureContrast(a, model.get(light, role), model.get(light, "surface"), 4.5);
         try base16.object.put(a, key, try modes(a, dark_hex, light_hex));
@@ -279,4 +282,17 @@ test "ensureContrast moves toward whichever of black or white contrasts more" {
     defer arena.deinit();
     const adjusted = try ensureContrast(arena.allocator(), "#777777", "#808080", 4.5);
     try std.testing.expect(contrast(adjusted, "#808080") >= 4.5);
+}
+
+test "base16 background slots keep the surface colors" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var d: model.Diagnostic = .{};
+    const doc = try compile(a, "{\"dark\":{\"surface\":\"#101c19\",\"on_surface\":\"#e8f4e9\",\"primary\":\"#a4dfb0\"}}", &d);
+    const full = try @import("package_model.zig").parse(std.json.Value, a, doc.render_json, 131072);
+    const base16 = full.object.get("base16").?;
+    for ([_][]const u8{ "base00", "base01", "base02" }, [_][]const u8{ doc.dark.surface, doc.dark.low, doc.dark.container }) |key, expected| {
+        try std.testing.expectEqualStrings(expected, base16.object.get(key).?.object.get("dark").?.object.get("color").?.string);
+    }
 }
