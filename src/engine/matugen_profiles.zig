@@ -137,6 +137,13 @@ pub const Status = struct {
     applied_revision: u64 = 0,
     targets: [count]Target = @splat(.{}),
 };
+/// Applications whose generated config can run commands.
+pub fn runsCode(application: Application) bool {
+    return switch (application) {
+        .starship, .ghostty, .kitty, .foot, .alacritty, .wezterm, .nvim, .vscode, .emacs => true,
+        else => false,
+    };
+}
 pub fn effective(enabled: bool, choice: Selection, inherited: ?[]const u8) ?[]const u8 {
     if (!enabled) return null;
     return switch (choice.mode) {

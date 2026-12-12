@@ -570,7 +570,11 @@ pub fn reconcileGuardedImpl(a: std.mem.Allocator, config: []const u8, enabled: b
         if (enabled) for (snapshot.profiles) |profile| if (profile.application == application) {
             selected = profile;
         };
-        if (selected) |profile| {
+        // A blocked theme default also takes back output an earlier default installed.
+        const blocked = if (selected) |profile| if (profile.error_code) |code| std.mem.eql(u8, code, "ProfileSelectionRequired") else false else false;
+        if (blocked) status.targets[i] = .{ .application = application, .profile = selected.?.id, .origin = selected.?.origin, .state = .unavailable, .error_code = selected.?.error_code };
+        if (selected != null and !blocked) {
+            const profile = selected.?;
             status.targets[i] = applyProfile(a, config, state, scratch, application, profile, snapshot, cancel, context, guard) catch |err| .{
                 .application = application,
                 .profile = profile.id,

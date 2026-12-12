@@ -181,8 +181,12 @@ pub fn captureImpl(ap: *const std.mem.Allocator, p: Input, dynamic_json: ?[]cons
     for (std.enums.values(profiles.Application)) |application| {
         const palette_defaults = baseMaterial(p) or (active != null and active.?.manifest.style == null and active.?.manifest.profiles.len == 0 and active.?.manifest.render_data != null);
         var inherited: ?[]const u8 = if (palette_defaults and p.matugen.defaults_revision > 0 and application != .qt5ct and application != .qt6ct) (try material.descriptor(a, application)).id else null;
+        var from_package = false;
         if (active) |package| for (package.manifest.defaults) |default| {
-            if (std.mem.eql(u8, default.application, @tagName(application))) inherited = default.profile;
+            if (std.mem.eql(u8, default.application, @tagName(application))) {
+                inherited = default.profile;
+                from_package = true;
+            }
         };
         const choice = p.matugen.applications.map.get(@tagName(application)) orelse profiles.Selection{};
         const id = profiles.effective(true, choice, inherited) orelse continue;
@@ -190,6 +194,10 @@ pub fn captureImpl(ap: *const std.mem.Allocator, p: Input, dynamic_json: ?[]cons
             try selected.append(a, .{ .application = application, .id = id, .error_code = @errorName(err) });
             continue;
         };
+        if (from_package and choice.mode == .theme and !trustedDefault(application, entry.origin)) {
+            try selected.append(a, .{ .application = application, .id = id, .origin = entry.origin, .error_code = "ProfileSelectionRequired" });
+            continue;
+        }
         if (entry.descriptor.application != application) return error.ProfileApplicationMismatch;
         var available = false;
         for (entry.descriptor.variants) |v| if (std.mem.eql(u8, @tagName(v), @tagName(p.theme.variant))) {
@@ -233,6 +241,12 @@ pub fn captureImpl(ap: *const std.mem.Allocator, p: Input, dynamic_json: ?[]cons
     }
     try refreshColors(a, &result, p, dynamic_json, image, cancel, scratch, context);
     return result;
+}
+
+/// A theme's defaults may pick package profiles only for applications whose
+/// config cannot run commands; the user selects those profiles explicitly.
+fn trustedDefault(application: profiles.Application, origin: []const u8) bool {
+    return !profiles.runsCode(application) or std.mem.eql(u8, origin, "Base Material") or std.mem.eql(u8, origin, "local");
 }
 
 const sel = @import("libpearl_pure").selection;
@@ -364,4 +378,12 @@ test "selection identity excludes wallpaper path and seed but binds template cho
     try std.testing.expectEqualStrings(first, try selectionKey(a, p));
     p.theme.variant = .light;
     try std.testing.expect(!std.mem.eql(u8, first, try selectionKey(a, p)));
+}
+
+test "theme defaults cannot pick package profiles for applications that run code" {
+    try std.testing.expect(!trustedDefault(.nvim, "community.theme"));
+    try std.testing.expect(!trustedDefault(.starship, "community.theme"));
+    try std.testing.expect(trustedDefault(.nvim, "Base Material"));
+    try std.testing.expect(trustedDefault(.kitty, "local"));
+    try std.testing.expect(trustedDefault(.zed, "community.theme"));
 }
