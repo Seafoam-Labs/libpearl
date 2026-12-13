@@ -54,13 +54,13 @@ pub fn styleCss() []const u8 {
     // once via GIO so the embedded fallback matches the resource path.
     const bytes = glib.Bytes.newStatic(raw.ptr, raw.len);
     defer bytes.unref();
-    const resource = gio.Resource.newFromData(bytes, null) orelse return raw;
+    const resource = gio.Resource.newFromData(bytes, null) orelse return "";
     defer resource.unref();
-    const data = resource.lookupData("/org/libpearl/style.css", .{}, null) orelse return raw;
+    const data = resource.lookupData("/org/libpearl/style.css", .{}, null) orelse return "";
     defer data.unref();
     var n: usize = 0;
     const ptr = data.getData(&n).?;
-    const copy = alloc.dupe(u8, ptr[0..n]) catch return raw;
+    const copy = alloc.dupe(u8, ptr[0..n]) catch return "";
     css_cache = copy;
     return copy;
 }
