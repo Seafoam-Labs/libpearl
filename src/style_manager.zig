@@ -46,6 +46,7 @@ pub const Style = struct {
                 gtk.IconTheme.getForDisplay(display).addSearchPath(s);
             }
         }
+        gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
         var self: Style = .{ .display = display, .provider = provider };
         self.refresh();
         return self;
