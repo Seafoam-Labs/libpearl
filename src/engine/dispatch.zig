@@ -12,7 +12,8 @@ pub const Result = extern struct {
 };
 
 pub const error_names = [_][]const u8{
-    "AbsolutePublicationPathRequired",
+    // Code 0 is success; this slot never crosses the boundary.
+    "Success",
     "AnimatedThemeImage",
     "Cancelled",
     "CompleteRenderPaletteUnavailable",
@@ -203,16 +204,17 @@ pub const error_names = [_][]const u8{
     "dark",
     "default",
     "light",
+    "AbsolutePublicationPathRequired",
 };
 
 pub fn errIndex(err: anyerror) c_int {
     const n = @errorName(err);
-    for (error_names, 0..) |v, i| if (std.mem.eql(u8, n, v)) return @intCast(i);
+    for (error_names[1..], 1..) |v, i| if (std.mem.eql(u8, n, v)) return @intCast(i);
     return -1;
 }
 
 pub fn codeError(rc: c_int) anyerror {
-    inline for (error_names, 0..) |v, i| {
+    inline for (error_names[1..], 1..) |v, i| {
         if (i == rc) return @field(anyerror, v);
     }
     return error.InvalidResponse;
@@ -231,6 +233,7 @@ pub fn call(alloc: std.mem.Allocator, op: []const u8, input: anytype) anyerror!s
     defer alloc.free(oz);
     var res: Result = .{ .code = 0, .json = null, .msg = null };
     pearl_themes_dispatch(oz, z, &res);
+    if (res.msg) |m| std.heap.c_allocator.free(std.mem.span(m));
     if (res.code != 0) return codeError(res.code);
     const j = res.json orelse return error.InvalidResponse;
     const span = std.mem.span(j);
@@ -267,4 +270,22 @@ pub fn unb64(alloc: std.mem.Allocator, text: []const u8) anyerror![]const u8 {
     const buf = alloc.alloc(u8, n) catch return error.InvalidDocument;
     dec.decode(buf, text) catch return error.InvalidDocument;
     return buf;
+}
+
+test "error codes round-trip and never collide with success" {
+    inline for (error_names[1..]) |name| {
+        const rc = errIndex(@field(anyerror, name));
+        try std.testing.expect(rc > 0);
+        try std.testing.expectEqualStrings(name, @errorName(codeError(rc)));
+    }
+    try std.testing.expectEqual(error.AbsolutePublicationPathRequired, codeError(errIndex(error.AbsolutePublicationPathRequired)));
+    try std.testing.expectEqual(error.InvalidResponse, codeError(0));
+}
+
+test "dispatch reports its own failures by name" {
+    const impl = @import("dispatch_impl.zig");
+    var out: Result = undefined;
+    impl.handle("io.read", "not json", &out);
+    defer if (out.msg) |m| std.heap.c_allocator.free(std.mem.span(m));
+    try std.testing.expectEqual(error.InvalidDocument, codeError(out.code));
 }

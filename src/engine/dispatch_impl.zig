@@ -22,11 +22,11 @@ pub fn handle(op: []const u8, input: []const u8, out: *dispatch.Result) void {
     var arena = std.heap.ArenaAllocator.init(a);
     defer arena.deinit();
     const alloc = arena.allocator();
-    const parsed = std.json.parseFromSlice(std.json.Value, alloc, input, .{}) catch return fail(out, 1, "invalid input JSON");
+    const parsed = std.json.parseFromSlice(std.json.Value, alloc, input, .{}) catch return fail(out, codeFor(error.InvalidDocument), "invalid input JSON");
     const value = run(alloc, op, parsed.value.object) catch |err| return fail(out, codeFor(err), @errorName(err));
-    const text = std.json.Stringify.valueAlloc(a, value, .{}) catch return fail(out, 2, "out of memory");
+    const text = std.json.Stringify.valueAlloc(a, value, .{}) catch return fail(out, codeFor(error.OutOfMemory), "out of memory");
     defer a.free(text);
-    const z = a.dupeSentinel(u8, text, 0) catch return fail(out, 2, "out of memory");
+    const z = a.dupeSentinel(u8, text, 0) catch return fail(out, codeFor(error.OutOfMemory), "out of memory");
     out.* = .{ .code = 0, .json = z, .msg = null };
 }
 

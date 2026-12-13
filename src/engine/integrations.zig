@@ -48,4 +48,5 @@ test {
     _ = @import("discovery.zig");
     _ = @import("application_profiles.zig");
     _ = @import("vscode_theme.zig");
+    _ = @import("dispatch.zig");
 }
