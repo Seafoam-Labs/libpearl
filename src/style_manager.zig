@@ -75,6 +75,10 @@ pub const Style = struct {
             arena.deinit();
             return;
         };
+        if (!cssSafe(copy.scope, copy.palette)) {
+            arena.deinit();
+            return;
+        }
         self.retag(copy.scope);
         if (self.owned) |*old| old.deinit();
         self.owned = arena;
@@ -106,6 +110,20 @@ pub const Style = struct {
 };
 
 const Owned = struct { scope: [:0]const u8, palette: theme.Palette };
+
+fn cssSafe(scope_name: []const u8, palette: theme.Palette) bool {
+    const vars = theme.paletteVars(a, scope_name, palette) catch return false;
+    a.free(vars);
+    return true;
+}
+
+test "setPalette refuses palettes the stylesheet would reject" {
+    try std.testing.expect(cssSafe("pearl-light", theme.light));
+    var bad = theme.light;
+    bad.primary = "#abc";
+    try std.testing.expect(!cssSafe("pearl-light", bad));
+    try std.testing.expect(!cssSafe("pearl.custom", theme.light));
+}
 
 fn own(allocator: std.mem.Allocator, scope_name: [:0]const u8, palette: theme.Palette) !Owned {
     var copy = palette;

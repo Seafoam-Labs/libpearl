@@ -95,6 +95,9 @@ pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []co
 
 /// One custom-property block per scope; nested scopes such as previews override it.
 pub fn paletteVars(allocator: std.mem.Allocator, scope: []const u8, palette: Palette) ![]u8 {
+    if (scope.len == 0) return error.InvalidPalette;
+    for (scope) |ch| if (!std.ascii.isAlphanumeric(ch) and ch != '-' and ch != '_') return error.InvalidPalette;
+    inline for (@typeInfo(Palette).@"struct".field_names) |field| if (!@import("../util.zig").hex(@field(palette, field))) return error.InvalidPalette;
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(allocator);
     try out.print(allocator, ".{s} {{", .{scope});
@@ -170,4 +173,12 @@ test "older theme placeholders read the same palette variables" {
     defer std.testing.allocator.free(sheet);
     try std.testing.expect(std.mem.indexOf(u8, sheet, "color: var(--pearl-on-primary); background: var(--pearl-error);") != null);
     try std.testing.expect(std.mem.indexOf(u8, sheet, "--pearl-error: " ++ dark.error_color ++ ";") != null);
+}
+
+test "palette blocks reject values that are not colours" {
+    var bad = dark;
+    bad.primary = "#000000; } window { background: red";
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "x { } window", dark));
+    try std.testing.expectError(error.InvalidPalette, scopedCss(std.testing.allocator, ".$scope {}", "pearl-dark", bad));
 }
