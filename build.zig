@@ -151,7 +151,9 @@ pub fn build(b: *std.Build) void {
     source_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
     const source_tests = b.addTest(.{ .root_module = source_module });
     const facade_tests = b.addTest(.{ .root_module = facade });
+    const pure_tests = b.addTest(.{ .root_module = pure_module });
     const test_step = b.step("test", "Run libpearl source and facade tests");
+    test_step.dependOn(&b.addRunArtifact(pure_tests).step);
     test_step.dependOn(&b.addRunArtifact(source_tests).step);
     test_step.dependOn(&b.addRunArtifact(facade_tests).step);
     test_step.dependOn(&engine_run.step);
