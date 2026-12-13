@@ -164,6 +164,7 @@ pub const Store = struct {
         const destination = try self.path(id);
         const old = try self.receipt(id);
         const exists = glib.fileTest(destination, .{ .exists = true }) != 0;
+        if (!exists and reserved(id)) return error.ReservedThemeId;
         if (exists) {
             const receipt_ = old orelse return error.UnmanagedTheme;
             if (!std.mem.eql(u8, receipt_.origin, origin)) return error.ThemeRepositoryConflict;
@@ -346,6 +347,18 @@ pub fn readFilesImpl(a: std.mem.Allocator, bytes: []const u8, cancel: ?*gio.Canc
         try files.append(a, .{ .path = key, .bytes = data });
     }
     return files.items;
+}
+
+// Receipts share the state directory with journal.json and previous-<id>.json.
+fn reserved(id: []const u8) bool {
+    return std.mem.eql(u8, id, "journal") or std.mem.startsWith(u8, id, "previous-");
+}
+
+test "new themes cannot take the names of store state files" {
+    try std.testing.expect(reserved("journal"));
+    try std.testing.expect(reserved("previous-ocean"));
+    try std.testing.expect(!reserved("ocean"));
+    try std.testing.expect(!reserved("ocean-previous-light"));
 }
 
 fn crashPoint(point: []const u8) void {
