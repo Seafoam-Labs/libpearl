@@ -11,7 +11,7 @@ fn readJson(alloc: std.mem.Allocator, r: Read) !std.json.Value {
     return .{ .object = blk: {
         var m: std.json.ObjectMap = .{};
         try m.put(alloc, "bytes", .{ .string = try dispatch.b64(alloc, r.bytes) });
-        try m.put(alloc, "hash", .{ .string = &r.hash });
+        try m.put(alloc, "hash", .{ .string = try alloc.dupe(u8, &r.hash) });
         try m.put(alloc, "missing", .{ .bool = r.missing });
         if (r.etag) |e| try m.put(alloc, "etag", .{ .string = e });
         break :blk m;
