@@ -8,14 +8,18 @@ pub const a = std.heap.c_allocator;
 pub const Read = struct { bytes: []const u8, etag: ?[:0]const u8 = null, missing: bool = false, hash: [64]u8 };
 
 fn readJson(alloc: std.mem.Allocator, r: Read) !std.json.Value {
-    return .{ .object = blk: {
-        var m: std.json.ObjectMap = .{};
-        try m.put(alloc, "bytes", .{ .string = try dispatch.b64(alloc, r.bytes) });
-        try m.put(alloc, "hash", .{ .string = &r.hash });
-        try m.put(alloc, "missing", .{ .bool = r.missing });
-        if (r.etag) |e| try m.put(alloc, "etag", .{ .string = e });
-        break :blk m;
-    } };
+    return .{
+        .object = blk: {
+            var m: std.json.ObjectMap = .{};
+            try m.put(alloc, "bytes", .{ .string = try dispatch.b64(alloc, r.bytes) });
+            // Copy into the arena: the by-value r dies when this function returns,
+            // but the caller serializes the result afterwards.
+            try m.put(alloc, "hash", .{ .string = try alloc.dupe(u8, &r.hash) });
+            try m.put(alloc, "missing", .{ .bool = r.missing });
+            if (r.etag) |e| try m.put(alloc, "etag", .{ .string = e });
+            break :blk m;
+        },
+    };
 }
 pub fn readFromJson(alloc: std.mem.Allocator, o: std.json.ObjectMap) !Read {
     const hash_text = o.get("hash").?.string;

@@ -9,6 +9,7 @@
 .pearl-root.$scope .pearl-card-title { font-size: 1.15em; font-weight: 600; }
 .pearl-root.$scope .pearl-profile { background: var(--pearl-high); padding: 16px; border-radius: 16px; }
 .pearl-root.$scope .pearl-avatar { background: var(--pearl-primary-container); color: var(--pearl-on-container); border-radius: 999px; padding: 16px; }
+.pearl-root.$scope .pearl-avatar-photo { border-radius: 999px; }
 .pearl-root.$scope button { background-image: none; box-shadow: none; text-shadow: none; border: 1px solid transparent; background: var(--pearl-high); color: var(--pearl-text); border-radius: 999px; padding: 9px 16px; min-height: 20px; transition: background-color 150ms ease; }
 .pearl-root.$scope button:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
 .pearl-root.$scope button:active { background: mix(var(--pearl-high), var(--pearl-primary), 0.20); }

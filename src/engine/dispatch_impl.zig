@@ -37,7 +37,9 @@ fn run(alloc: std.mem.Allocator, op: []const u8, o: std.json.ObjectMap) !std.jso
         const r = try io.readImpl(alloc, path, limit, dispatch.ptrCancel(@intCast(o.get("cancel").?.integer)));
         var m: std.json.ObjectMap = .{};
         try m.put(alloc, "bytes", .{ .string = try dispatch.b64(alloc, r.bytes) });
-        try m.put(alloc, "hash", .{ .string = &r.hash });
+        // Copy into the arena: r dies when run() returns, but handle()
+        // serializes the response afterwards.
+        try m.put(alloc, "hash", .{ .string = try alloc.dupe(u8, &r.hash) });
         try m.put(alloc, "missing", .{ .bool = r.missing });
         if (r.etag) |e| try m.put(alloc, "etag", .{ .string = e });
         return .{ .object = m };
