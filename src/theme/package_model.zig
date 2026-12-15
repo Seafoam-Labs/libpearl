@@ -1,6 +1,7 @@
 //! Versioned, declarative community theme contract. No filesystem or GTK access.
 const std = @import("std");
 const theme = @import("theme.zig");
+const sha256 = @import("../crypto/sha256.zig");
 pub const max_bytes = 16 * 1024 * 1024;
 pub const max_entries = 1024;
 pub const APIs = struct {
@@ -114,7 +115,7 @@ pub fn version(s: []const u8) ![3]u32 {
 }
 pub fn hash(bytes: []const u8) [64]u8 {
     var raw: [32]u8 = undefined;
-    std.crypto.hash.sha2.Sha256.hash(bytes, &raw, .{});
+    sha256.Sha256.hash(bytes, &raw, .{});
     return std.fmt.bytesToHex(raw, .lower);
 }
 pub fn digest(s: []const u8) !void {

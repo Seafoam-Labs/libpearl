@@ -3,6 +3,7 @@ const std = @import("std");
 const impl_mode = @import("build_options");
 const dispatch = @import("dispatch.zig");
 const model = @import("libpearl_pure").package_model;
+const sha256 = @import("libpearl_pure").sha256;
 pub const c = @import("pearl_libc");
 const styles = @import("libpearl_pure").style;
 pub const File = struct { path: []const u8, bytes: []const u8 };
@@ -116,7 +117,7 @@ pub fn loadImpl(a: std.mem.Allocator, path: [:0]const u8) !Package {
             return std.mem.lessThan(u8, x.path, y.path);
         }
     }.less);
-    var sha = std.crypto.hash.sha2.Sha256.init(.{});
+    var sha = sha256.Sha256.init(.{});
     for (files.items) |file| {
         const again = try read(a, fd, file.path, model.max_bytes);
         if (!std.mem.eql(u8, file.bytes, again)) return error.ThemeChangedDuringRead;

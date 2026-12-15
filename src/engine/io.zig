@@ -4,6 +4,7 @@ const gio = @import("gio2");
 const glib = @import("glib2");
 const impl_mode = @import("build_options");
 const dispatch = @import("dispatch.zig");
+const sha256 = @import("libpearl_pure").sha256;
 pub const a = std.heap.c_allocator;
 pub const Read = struct { bytes: []const u8, etag: ?[:0]const u8 = null, missing: bool = false, hash: [64]u8 };
 
@@ -35,7 +36,7 @@ pub fn readFromJson(alloc: std.mem.Allocator, o: std.json.ObjectMap) !Read {
 pub fn digest(bytes: []const u8) [64]u8 {
     @setEvalBranchQuota(10000);
     var raw: [32]u8 = undefined;
-    std.crypto.hash.sha2.Sha256.hash(bytes, &raw, .{});
+    sha256.Sha256.hash(bytes, &raw, .{});
     return std.fmt.bytesToHex(raw, .lower);
 }
 fn etag(alloc: std.mem.Allocator, path: [:0]const u8) ![:0]const u8 {

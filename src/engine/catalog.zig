@@ -4,6 +4,7 @@ const dispatch = @import("dispatch.zig");
 const glib = @import("glib2");
 const pkg = @import("package.zig");
 const model = @import("libpearl_pure").package_model;
+const sha256 = @import("libpearl_pure").sha256;
 const c = pkg.c;
 pub const Entry = struct {
     path: [:0]const u8,
@@ -132,7 +133,7 @@ pub fn scanImpl(a: std.mem.Allocator) !Catalog {
             return std.mem.lessThan(u8, x.path, y.path);
         }
     }.less);
-    var sha = std.crypto.hash.sha2.Sha256.init(.{});
+    var sha = sha256.Sha256.init(.{});
     for (entries.items) |entry| {
         sha.update(entry.path);
         sha.update(&.{0});
