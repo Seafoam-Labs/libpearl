@@ -4,6 +4,7 @@ const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const model = @import("libpearl_pure").package_model;
+const sha256 = @import("libpearl_pure").sha256;
 const profiles = @import("matugen_profiles.zig");
 const material = @import("material.zig");
 const pkg = @import("package.zig");
@@ -130,7 +131,7 @@ fn readDescriptor(a: std.mem.Allocator, files: []const pkg.File) !profiles.Descr
     return descriptor;
 }
 fn hash(files: []const pkg.File) [64]u8 {
-    var sha = std.crypto.hash.sha2.Sha256.init(.{});
+    var sha = sha256.Sha256.init(.{});
     for (files) |file| {
         sha.update(file.path);
         sha.update(&.{0});
