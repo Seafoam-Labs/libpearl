@@ -4,7 +4,7 @@
 # application. Zig consumers build against the installed source tree; Pearl's
 # release recipe depends on this package (makedepends) instead of building it.
 pkgname=libpearl
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Zig + GTK4 presentation library, theme engine and i18n primitives extracted from Pearl'
 arch=('x86_64')

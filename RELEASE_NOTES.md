@@ -1,5 +1,34 @@
 # libpearl release notes
 
+## 🩹 v0.1.2: Safer theme profiles and a fix for older CPUs
+
+libpearl 0.1.2 is a maintenance release focused on safety and compatibility. Theme profiles that can run commands now need your explicit selection instead of being picked silently by a theme's defaults, palette contrast behaves more predictably, and the shared core no longer faults on CPUs without SHA instructions, even when it was built on a machine that has them.
+
+### 🛡️ Theme profiles that run code need your say-so
+
+- **Explicit selection.** Applications whose generated config can execute commands (Starship, Ghostty, Kitty, Foot, Alacritty, WezTerm, Neovim, VS Code, Emacs) now require you to select a package-provided profile yourself. A theme's defaults can still choose profiles for apps whose config cannot run commands.
+- **Earlier defaults are taken back.** When a default can no longer be applied, the engine marks the target unavailable with `ProfileSelectionRequired` instead of leaving output from an earlier default in place.
+- **Starship re-checks its template.** Palette updates apply without another review only while the reviewed Starship profile and its templates stay the same; a changed template triggers a fresh review.
+- **No reserved-id collisions.** Theme packages can no longer claim the `local` identifier reserved for your own profiles.
+
+### 🎨 More predictable palettes and styles
+
+- **Contrast picks the better target.** When adjusting a color to meet contrast, the engine now moves toward whichever of black or white actually contrasts more with the background.
+- **Base16 backgrounds stay true.** The background slots (`base00`–`base02`) keep the surface colors instead of being altered for contrast, while text slots still get adjusted.
+- **Palette updates are self-contained.** `Style.setPalette` copies its scope name and palette and retags windows it previously styled, so stale scope classes and borrowed memory cannot leak into the UI.
+- **Reliable read results.** Theme file reads and the dispatch read operation copy their SHA-256 hash into the response arena instead of pointing at a stack value.
+- **Rounded avatars.** The stylesheet ships a `.pearl-avatar-photo` rule for circular profile photos.
+
+### ⚙️ Runs on every CPU
+
+- **Runtime SHA-256 dispatch.** The shared core now selects its SHA-256 backend at runtime instead of from the build host's CPU features. A binary built on a SHA-NI machine (such as Comet Lake) no longer crashes with `SIGILL` on CPUs without SHA-NI. Set `PEARL_SHA256_BACKEND=software` to force the portable path for diagnostics.
+
+### 📝 Docs
+
+- **Provider priority corrected.** The README and style manager now document the real priority order: native GTK theme (599), blur/base (600, application), library components (601), per-widget overrides (602), with the user's `gtk.css` (800) above them all.
+
+[Source on GitHub](https://github.com/Seafoam-Labs/libpearl) · [How Pearl consumes libpearl](https://github.com/Seafoam-Labs/pearl/blob/main/docs/LIBPEARL.md)
+
 ## 🧩 v0.1.1: One shared core, so a fix reaches every app at once
 
 libpearl 0.1.1 is about how the toolkit ships, not how it looks. The theme engine and the widget runtime now live in a single shared core library that applications link against, instead of being copied into each app at build time. The practical win is simple: when libpearl gets a fix or a visual refresh, every installed app picks it up from one package update — no per-app rebuild, no waiting on each maintainer to catch up. Your desktop stays consistent, and updates land faster.
