@@ -81,6 +81,15 @@ pub fn cssVar(comptime field: []const u8) []const u8 {
 
 /// Sheets read `var(--pearl-<role>)`; `$role$` from older theme packages maps to the same variable.
 pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []const u8, palette: Palette) ![:0]u8 {
+    const sheet = try scopedRules(allocator, template, scope);
+    defer allocator.free(sheet);
+    const vars = try paletteVars(allocator, scope, palette);
+    defer allocator.free(vars);
+    return std.mem.concatWithSentinel(allocator, u8, &.{ vars, sheet }, 0);
+}
+
+/// `scopedCss` without the palette block, which `paletteVars` supplies.
+pub fn scopedRules(allocator: std.mem.Allocator, template: []const u8, scope: []const u8) ![:0]u8 {
     var sheet = try std.mem.replaceOwned(u8, allocator, template, "$scope", scope);
     defer allocator.free(sheet);
     inline for (@typeInfo(Palette).@"struct".field_names) |field| {
@@ -88,9 +97,7 @@ pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []co
         allocator.free(sheet);
         sheet = next;
     }
-    const vars = try paletteVars(allocator, scope, palette);
-    defer allocator.free(vars);
-    return std.mem.concatWithSentinel(allocator, u8, &.{ vars, sheet }, 0);
+    return allocator.dupeSentinel(u8, sheet, 0);
 }
 
 /// One custom-property block per scope; nested scopes such as previews override it.
@@ -181,4 +188,21 @@ test "palette blocks reject values that are not colours" {
     try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
     try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "x { } window", dark));
     try std.testing.expectError(error.InvalidPalette, scopedCss(std.testing.allocator, ".$scope {}", "pearl-dark", bad));
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl.custom", dark));
+    bad.primary = "#abc";
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
+}
+
+test "palette block and scoped rules together match scopedCss" {
+    const alloc = std.testing.allocator;
+    const template = ".pearl-root.$scope button { color: $on_primary$; }";
+    const whole = try scopedCss(alloc, template, "pearl-light", light);
+    defer alloc.free(whole);
+    const vars = try paletteVars(alloc, "pearl-light", light);
+    defer alloc.free(vars);
+    const rules = try scopedRules(alloc, template, "pearl-light");
+    defer alloc.free(rules);
+    const joined = try std.mem.concat(alloc, u8, &.{ vars, rules });
+    defer alloc.free(joined);
+    try std.testing.expectEqualStrings(whole, joined);
 }
