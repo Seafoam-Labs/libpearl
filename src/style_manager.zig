@@ -12,9 +12,10 @@ const theme = @import("libpearl_pure").theme;
 const a = std.heap.c_allocator;
 
 /// Provider priority contract (low to high):
-///   599 native GTK theme, 600 blur/base (APPLICATION), 601 library component
-///   (this), 602 per-widget overrides. USER (800) stays above all of them.
-pub const component_priority: c_uint = 601;
+///   599 native GTK theme, 600 blur/base (APPLICATION), 800 the user's
+///   gtk.css (USER), 801 library component (this), 802 per-widget overrides.
+///   Above USER so a desktop's gtk.css cannot restyle components.
+pub const component_priority: c_uint = gtk.STYLE_PROVIDER_PRIORITY_USER + 1;
 const applied_key = "pearl-style-applied";
 
 /// Apply the root scope plus surface classes to a widget. Centralizes the
