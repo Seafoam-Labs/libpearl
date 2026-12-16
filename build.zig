@@ -67,6 +67,8 @@ pub fn build(b: *std.Build) void {
     resource_command.addDirectoryArg(b.path("resources"));
     resource_command.addArg("--target");
     const libpearl_resources = resource_command.addOutputFileArg("libpearl.gresource");
+    // Without the dependency file, edits to the bundled files never rebuild the bundle.
+    _ = resource_command.addPrefixedDepFileOutputArg("--dependency-file=", "libpearl.gresource.d");
     core_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
     const version = @import("build.zig.zon").version;
     const version_files = b.addWriteFiles();
