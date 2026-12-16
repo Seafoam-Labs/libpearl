@@ -39,6 +39,9 @@ pub const Style = struct {
         gtk.StyleContext.addProviderForDisplay(display, vars.as(gtk.StyleProvider), component_priority);
         const provider = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(display, provider.as(gtk.StyleProvider), component_priority);
+        // A provider ignores the desktop's contrast preference unless bound to it; both are GTK 4.20.
+        if (gtk.getMajorVersion() > 4 or gtk.getMinorVersion() >= 20)
+            _ = gtk.Settings.getForDisplay(display).as(gobject.Object).bindProperty("gtk-interface-contrast", provider.as(gobject.Object), "prefers-contrast", .{ .sync_create = true });
         // Tier 1: installed icons override the embedded bundle when present;
         // GTK ignores search paths that do not exist.
         const icons = std.fs.path.join(a, &.{ @import("resources.zig").dataDir(), "icons" }) catch null;

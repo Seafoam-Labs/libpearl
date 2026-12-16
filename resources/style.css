@@ -377,3 +377,10 @@
 .pearl-root.$scope .pearl-status-ok { background: #4caf50; }
 .pearl-root.$scope .pearl-status-pending { background: #e0a030; }
 .pearl-root.$scope .pearl-status-failed { background: var(--pearl-error); }
+/* High contrast: Style follows the desktop's gtk-interface-contrast. */
+@media (prefers-contrast: more) {
+  .pearl-root.$scope { --pearl-secondary: var(--pearl-text); --pearl-outline: var(--pearl-text); }
+  .pearl-root.$scope button, .pearl-root.$scope .pearl-card { border-color: var(--pearl-outline); }
+  .pearl-root.$scope button:disabled { border-color: var(--pearl-outline); border-style: dashed; }
+  .pearl-root.$scope button:focus-visible, .pearl-root.$scope switch:focus-visible, .pearl-root.$scope scale:focus-visible, .pearl-root.$scope row:focus-visible, .pearl-root.$scope entry:focus-within, .pearl-root.$scope searchentry:focus-within { outline: 3px solid var(--pearl-text); }
+}
