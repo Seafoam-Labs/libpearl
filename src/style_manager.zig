@@ -88,6 +88,14 @@ pub const Style = struct {
         widget.as(gobject.Object).setData(applied_key, self);
     }
 
+    /// Undo `apply`, for a window that switches to the desktop's own theme.
+    pub fn remove(self: *Style, widget: *gtk.Widget) void {
+        if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) return;
+        widget.removeCssClass("pearl-root");
+        widget.removeCssClass(self.scope);
+        widget.as(gobject.Object).setData(applied_key, null);
+    }
+
     /// Copies `new_scope` and `palette`, and moves toplevels tagged by this
     /// style's `apply` from the old scope class to the new one.
     pub fn setPalette(self: *Style, new_scope: [:0]const u8, palette: theme.Palette) void {

@@ -59,6 +59,7 @@ extern fn pearl_style_init(display: *gdk.Display) *PearlStyle;
 extern fn pearl_style_provider(handle: *PearlStyle) *gtk.CssProvider;
 extern fn pearl_style_refresh(handle: *PearlStyle) void;
 extern fn pearl_style_apply(handle: *PearlStyle, widget: *gtk.Widget) void;
+extern fn pearl_style_remove(handle: *PearlStyle, widget: *gtk.Widget) void;
 extern fn pearl_style_set_palette(handle: *PearlStyle, new_scope: [*:0]const u8, palette: PearlPalette) void;
 extern fn pearl_style_deinit(handle: ?*PearlStyle) void;
 extern fn pearl_readable(text: [*:0]const u8) ?[*:0]u8;
@@ -162,6 +163,9 @@ pub const Style = struct {
     }
     pub fn apply(self: *Style, widget: *gtk.Widget) void {
         pearl_style_apply(self.handle, widget);
+    }
+    pub fn remove(self: *Style, widget: *gtk.Widget) void {
+        pearl_style_remove(self.handle, widget);
     }
     pub fn setPalette(self: *Style, new_scope: [:0]const u8, palette: theme.Palette) void {
         self.scope = new_scope;
