@@ -27,26 +27,45 @@ pub fn dataDir() [:0]const u8 {
 var css_cache: ?[]const u8 = null;
 
 extern fn g_file_get_contents(filename: [*:0]const u8, contents: *?[*]u8, length: *usize, err: ?*anyopaque) c_int;
+extern fn g_free(mem: ?*anyopaque) void;
 
-/// Component stylesheet bytes: installed Tier 1 file when present, else the
-/// embedded bundle. Cached for process lifetime; callers do not free.
+/// Allocated by GLib; null when missing.
+fn readData(alloc: std.mem.Allocator, name: []const u8) ?[]u8 {
+    const path = std.fs.path.join(alloc, &.{ dataDir(), name }) catch return null;
+    defer alloc.free(path);
+    const z = alloc.dupeSentinel(u8, path, 0) catch return null;
+    defer alloc.free(z);
+    var contents: ?[*]u8 = null;
+    var n: usize = 0;
+    if (g_file_get_contents(z, &contents, &n, null) == 0) return null;
+    const c = contents orelse return null;
+    return c[0..n];
+}
+
+/// An older sheet can lack newer components, and a newer minor can use palette
+/// roles this build never defines, so only a same-or-later patch is safe.
+fn newEnough(installed: []const u8, built: []const u8) bool {
+    const have = std.SemanticVersion.parse(std.mem.trim(u8, installed, " \t\r\n")) catch return false;
+    const want = std.SemanticVersion.parse(built) catch return false;
+    return have.major == want.major and have.minor == want.minor and have.order(want) != .lt;
+}
+
+fn installedCurrent(alloc: std.mem.Allocator) bool {
+    const text = readData(alloc, "version") orelse return false;
+    defer g_free(text.ptr);
+    return newEnough(text, @import("libpearl_version").string);
+}
+
+/// Component stylesheet bytes: the installed Tier 1 file when it is at least
+/// as new as this build, else the embedded bundle. Cached for process
+/// lifetime; callers do not free.
 pub fn styleCss() []const u8 {
     if (css_cache) |bytes| return bytes;
     const alloc = std.heap.c_allocator;
-    const path = std.fs.path.join(alloc, &.{ dataDir(), "style.css" }) catch null;
-    if (path) |p| {
-        defer alloc.free(p);
-        const z = alloc.dupeSentinel(u8, p, 0) catch null;
-        if (z) |zp| {
-            defer alloc.free(zp);
-            var contents: ?[*]u8 = null;
-            var n: usize = 0;
-            if (g_file_get_contents(zp, &contents, &n, null) != 0) {
-                if (contents) |c| {
-                    css_cache = c[0..n];
-                    return c[0..n];
-                }
-            }
+    if (installedCurrent(alloc)) {
+        if (readData(alloc, "style.css")) |bytes| {
+            css_cache = bytes;
+            return bytes;
         }
     }
     const raw = @embedFile("libpearl_resources");
@@ -76,4 +95,14 @@ pub fn init() void {
     defer bytes.unref();
     const resource = gio.Resource.newFromData(bytes, null) orelse return;
     gio.resourcesRegister(resource);
+}
+
+test "installed stylesheet must be a same-or-later patch of the build" {
+    try std.testing.expect(newEnough("0.1.2\n", "0.1.2"));
+    try std.testing.expect(newEnough("0.1.5", "0.1.2"));
+    try std.testing.expect(!newEnough("0.2.0", "0.1.2"));
+    try std.testing.expect(!newEnough("1.1.2", "0.1.2"));
+    try std.testing.expect(!newEnough("0.1.1", "0.1.2"));
+    try std.testing.expect(!newEnough("0.1.2-nightly", "0.1.2"));
+    try std.testing.expect(!newEnough("", "0.1.2"));
 }

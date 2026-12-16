@@ -326,9 +326,14 @@ test "tier 1 installed stylesheet overrides the bundle" {
     defer alloc.free(zp);
     const marker = "/* tier1 override marker */\n";
     try std.testing.expect(g_file_set_contents(zp, marker.ptr, @intCast(marker.len), null) != 0);
+    const version_path = try std.fmt.allocPrintSentinel(alloc, "{s}/version", .{dir}, 0);
+    defer alloc.free(version_path);
+    const version = @import("libpearl_version").string;
+    try std.testing.expect(g_file_set_contents(version_path, version.ptr, @intCast(version.len), null) != 0);
     try std.testing.expect(setenv("PEARL_LIBPEARL_DATA", dir, 1) == 0);
     try std.testing.expectEqualStrings(marker, styleCss());
     _ = unlink(zp);
+    _ = unlink(version_path);
     _ = rmdir(dir);
 }
 

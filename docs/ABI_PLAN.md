@@ -109,6 +109,11 @@ distro's ordinary staging event.
 - Core installs `style.css` + icons to `/usr/share/libpearl/1/`; `pearl_init`
   loads from there when present, else registers the GResource embedded in the
   .so (standalone/demo and pre-install builds keep working).
+- The installed `version` file gates the stylesheet: a build uses it only
+  when it has the build's major and minor version and a patch at least as
+  new. Palette roles are compiled into each build, so a new role (a
+  `--pearl-*` variable or `$role$` token) waits for a minor release; patch
+  releases carry visual fixes to already-installed apps.
 - The CSS class/variable contract (`.pearl-root` scopes, `--pearl-*`) is a
   documented stable contract: additive-only within ABI major 1.
 - Running apps restyle on restart or `pearl_style_refresh`; a file monitor is
