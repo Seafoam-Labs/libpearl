@@ -13,10 +13,15 @@
 .pearl-root.$scope button { background-image: none; box-shadow: none; text-shadow: none; border: 1px solid transparent; background: var(--pearl-high); color: var(--pearl-text); border-radius: 999px; padding: 9px 16px; min-height: 20px; transition: background-color 150ms ease; }
 .pearl-root.$scope button:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
 .pearl-root.$scope button:active { background: mix(var(--pearl-high), var(--pearl-primary), 0.20); }
-.pearl-root.$scope button:checked, .pearl-root.$scope button.pearl-primary { background: var(--pearl-primary); color: var(--pearl-on-primary); }
-.pearl-root.$scope button:checked:hover, .pearl-root.$scope button.pearl-primary:hover { background: mix(var(--pearl-primary), var(--pearl-on-primary), 0.08); }
-.pearl-root.$scope button:checked:active, .pearl-root.$scope button.pearl-primary:active { background: mix(var(--pearl-primary), var(--pearl-on-primary), 0.12); }
+.pearl-root.$scope button:checked, .pearl-root.$scope button.pearl-primary, .pearl-root.$scope button.suggested-action { background: var(--pearl-primary); color: var(--pearl-on-primary); }
+.pearl-root.$scope button:checked:hover, .pearl-root.$scope button.pearl-primary:hover, .pearl-root.$scope button.suggested-action:hover { background: mix(var(--pearl-primary), var(--pearl-on-primary), 0.08); }
+.pearl-root.$scope button:checked:active, .pearl-root.$scope button.pearl-primary:active, .pearl-root.$scope button.suggested-action:active { background: mix(var(--pearl-primary), var(--pearl-on-primary), 0.12); }
 .pearl-root.$scope button:disabled { background: var(--pearl-low); color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.3); opacity: 1; }
+.pearl-root.$scope button.flat:not(:checked) { background: transparent; border-color: transparent; }
+.pearl-root.$scope button.flat:not(:checked):hover { background: alpha(var(--pearl-outline), 0.12); }
+.pearl-root.$scope .linked:not(.vertical) > button, .pearl-root.$scope .linked:not(.vertical) > entry, .pearl-root.$scope .linked:not(.vertical) > searchentry, .pearl-root.$scope .linked:not(.vertical) > menubutton > button, .pearl-root.$scope .linked:not(.vertical) > dropdown > button { border-radius: 0; }
+.pearl-root.$scope .linked:not(.vertical) > button:first-child, .pearl-root.$scope .linked:not(.vertical) > entry:first-child, .pearl-root.$scope .linked:not(.vertical) > searchentry:first-child, .pearl-root.$scope .linked:not(.vertical) > menubutton:first-child > button, .pearl-root.$scope .linked:not(.vertical) > dropdown:first-child > button { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.pearl-root.$scope .linked:not(.vertical) > button:last-child, .pearl-root.$scope .linked:not(.vertical) > entry:last-child, .pearl-root.$scope .linked:not(.vertical) > searchentry:last-child, .pearl-root.$scope .linked:not(.vertical) > menubutton:last-child > button, .pearl-root.$scope .linked:not(.vertical) > dropdown:last-child > button { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
 .pearl-root.$scope button.pearl-icon { min-width: 24px; min-height: 24px; padding: 8px; }
 .pearl-root.$scope button.pearl-pill { min-width: 20px; padding: 5px 10px; }
 .pearl-root.$scope button.pearl-emoji { font-size: 24px; min-width: 40px; min-height: 40px; padding: 4px; }
@@ -287,10 +292,10 @@
 .pearl-root.$scope .network-view switch { min-height: 24px; }
 .pearl-root.$scope .pearl-row-card { background: var(--pearl-low); border-radius: 14px; padding: 10px 12px; }
 .pearl-root.$scope .pearl-section-title { font-size: 1.02em; font-weight: 600; }
-.pearl-root.$scope button.pearl-destructive { background: var(--pearl-error-container); color: var(--pearl-error); }
-.pearl-root.$scope button.pearl-destructive:hover { background: mix(var(--pearl-error-container), var(--pearl-error), 0.10); }
-.pearl-root.$scope button.pearl-destructive:active { background: mix(var(--pearl-error-container), var(--pearl-error), 0.16); }
-.pearl-root.$scope button.pearl-destructive:disabled { background: var(--pearl-low); color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.3); }
+.pearl-root.$scope button.pearl-destructive, .pearl-root.$scope button.destructive-action { background: var(--pearl-error-container); color: var(--pearl-error); }
+.pearl-root.$scope button.pearl-destructive:hover, .pearl-root.$scope button.destructive-action:hover { background: mix(var(--pearl-error-container), var(--pearl-error), 0.10); }
+.pearl-root.$scope button.pearl-destructive:active, .pearl-root.$scope button.destructive-action:active { background: mix(var(--pearl-error-container), var(--pearl-error), 0.16); }
+.pearl-root.$scope button.pearl-destructive:disabled, .pearl-root.$scope button.destructive-action:disabled { background: var(--pearl-low); color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.3); }
 .pearl-root.$scope.pearl-compact .pearl-row-card { padding: 8px 10px; }
 
 /* Settings pages must not inherit the system notebook/text editor background. */
