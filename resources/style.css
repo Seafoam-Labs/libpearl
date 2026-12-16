@@ -69,6 +69,7 @@
 .pearl-root.$scope .pearl-state-icon { color: var(--pearl-primary); }
 .pearl-root.$scope .pearl-error .pearl-state-icon { color: var(--pearl-error); }
 .pearl-root.$scope separator { background: alpha(var(--pearl-outline), 0.25); min-height: 1px; }
+.pearl-root.$scope paned > separator.wide { min-width: 5px; min-height: 5px; }
 .pearl-root.$scope.pearl-compact .pearl-content { padding: 16px; }
 .pearl-root.$scope.pearl-compact .pearl-card { padding: 14px; border-radius: 14px; }
 .pearl-root.$scope.pearl-compact .pearl-profile { padding: 12px; }
