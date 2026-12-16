@@ -79,23 +79,21 @@ fn control(text: []const u8) ?usize {
 const Span = struct { start: usize, end: usize };
 
 /// Locates the userinfo and its `@` in a `scheme://user:pass@host` URL. The
-/// last `@` in the authority ends the userinfo, so a password holding one is
-/// still covered; userinfo without a colon is a name, not a credential.
+/// last `@` before the next whitespace or URL ends the userinfo, so a password
+/// holding `@`, `/`, `?` or `#` is still covered; userinfo without a colon is a
+/// name, not a credential. Stopping at the next URL keeps the scan linear.
 fn credentials(text: []const u8, from: usize) ?Span {
     var pos = from;
     while (std.mem.indexOfPos(u8, text, pos, "://")) |scheme| {
         const start = scheme + 3;
-        var end = start;
-        while (end < text.len and text[end] != '/' and text[end] != '?' and text[end] != '#') end += 1;
-        const authority = text[start..end];
-        const at = std.mem.lastIndexOfScalar(u8, authority, '@') orelse {
-            pos = start;
-            continue;
+        pos = start;
+        var end = std.mem.indexOfPos(u8, text, start, "://") orelse text.len;
+        for (text[start..end], start..) |ch, i| if (std.ascii.isWhitespace(ch)) {
+            end = i;
+            break;
         };
-        if (std.mem.indexOfScalar(u8, authority[0..at], ':') == null) {
-            pos = start;
-            continue;
-        }
+        const at = std.mem.lastIndexOfScalar(u8, text[start..end], '@') orelse continue;
+        if (std.mem.indexOfScalar(u8, text[start .. start + at], ':') == null) continue;
         return .{ .start = start, .end = start + at + 1 };
     }
     return null;
@@ -161,6 +159,16 @@ test "url credentials are redacted and hosts kept" {
         .{ .in = "https://user:p@ss@example.com", .out = "https://[redacted]@example.com" },
         .{ .in = "proxy http://u:p@127.0.0.1:8080/x", .out = "proxy http://[redacted]@127.0.0.1:8080/x" },
         .{ .in = "git@github.com:seafoam/pearl", .out = "git@github.com:seafoam/pearl" },
+        .{ .in = "get https://user:pa/ss@example.com/x", .out = "get https://[redacted]@example.com/x" },
+        .{ .in = "get https://user:pa#ss@example.com", .out = "get https://[redacted]@example.com" },
+        .{ .in = "get https://user:pa?ss@example.com", .out = "get https://[redacted]@example.com" },
+        .{ .in = "get https://admin:2024/pw@example.com/x", .out = "get https://[redacted]@example.com/x" },
+        .{ .in = "https://u:1234?x@example.com", .out = "https://[redacted]@example.com" },
+        .{ .in = "https://user:p@ss/word@example.com", .out = "https://[redacted]@example.com" },
+        .{ .in = "https://example.com/a:b c@d", .out = "https://example.com/a:b c@d" },
+        .{ .in = "https://example.com/a@b", .out = "https://example.com/a@b" },
+        // Ambiguous with a password; redacting is the safe side.
+        .{ .in = "https://example.com:8080/a@b", .out = "https://[redacted]@b" },
     };
     for (cases) |case| try std.testing.expectEqualStrings(case.out, render(&storage, "{f}", .{safe(case.in)}));
 }

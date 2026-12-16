@@ -111,6 +111,7 @@ pub const Store = struct {
                 }
                 try removeTree(self.a, stage);
                 _ = c.unlink(try self.record(j.id, false));
+                self.dropPrevious(j.id) catch {};
             }
             _ = c.unlink(try self.journalPath());
             return;
@@ -142,6 +143,12 @@ pub const Store = struct {
         try removeTree(self.a, stage);
         _ = c.unlink(try self.journalPath());
     }
+    // A rollback must never restore a version left over from an earlier, removed install.
+    fn dropPrevious(self: Store, id: []const u8) !void {
+        try self.checkPrevious(id);
+        try removeTree(self.a, try self.path(try std.fmt.allocPrint(self.a, ".previous-{s}", .{id})));
+        _ = c.unlink(try self.record(id, true));
+    }
     fn checkPrevious(self: Store, id: []const u8) !void {
         const path_ = try self.path(try std.fmt.allocPrint(self.a, ".previous-{s}", .{id}));
         if (glib.fileTest(path_, .{ .exists = true }) == 0) return;
@@ -164,6 +171,8 @@ pub const Store = struct {
         const destination = try self.path(id);
         const old = try self.receipt(id);
         const exists = glib.fileTest(destination, .{ .exists = true }) != 0;
+        if (!exists and reserved(id)) return error.ReservedThemeId;
+        if (!exists) try self.dropPrevious(id);
         if (exists) {
             const receipt_ = old orelse return error.UnmanagedTheme;
             if (!std.mem.eql(u8, receipt_.origin, origin)) return error.ThemeRepositoryConflict;
@@ -346,6 +355,36 @@ pub fn readFilesImpl(a: std.mem.Allocator, bytes: []const u8, cancel: ?*gio.Canc
         try files.append(a, .{ .path = key, .bytes = data });
     }
     return files.items;
+}
+
+// Receipts share the state directory with journal.json and previous-<id>.json.
+fn reserved(id: []const u8) bool {
+    return std.mem.eql(u8, id, "journal") or std.mem.startsWith(u8, id, "previous-");
+}
+
+test "new themes cannot take the names of store state files" {
+    try std.testing.expect(reserved("journal"));
+    try std.testing.expect(reserved("previous-ocean"));
+    try std.testing.expect(!reserved("ocean"));
+    try std.testing.expect(!reserved("ocean-previous-light"));
+}
+
+test "stale previous versions are dropped, unmanaged ones kept" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const root = try a.dupeSentinel(u8, "/tmp/pearl-theme-store-XXXXXX", 0);
+    try std.testing.expect(mkdtemp(root) != null);
+    defer removeTree(a, root) catch {};
+    const store: Store = .{ .a = a, .root = root, .state = root, .lock = -1 };
+    const record_ = try store.record("ocean", true);
+    try io.atomic(record_, "{}", false);
+    try store.dropPrevious("ocean");
+    try std.testing.expect(glib.fileTest(record_, .{ .exists = true }) == 0);
+    const unmanaged = try store.path(".previous-ocean");
+    try io.mkdir(unmanaged);
+    try std.testing.expectError(error.UnmanagedTheme, store.dropPrevious("ocean"));
+    try std.testing.expect(glib.fileTest(unmanaged, .{ .is_dir = true }) != 0);
 }
 
 fn crashPoint(point: []const u8) void {

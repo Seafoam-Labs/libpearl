@@ -33,9 +33,9 @@ const pearl = @import("libpearl");
 
 pub fn main() void {
     gtk.init();
-    pearl.init();                       // register the /org/libpearl bundle + icons
+    pearl.init();                       // register the /org/libpearl bundle
     const display = gdk.Display.getDefault().?;
-    var style = pearl.Style.init(display);
+    var style = pearl.Style.init(display); // also adds the bundled icons
     defer style.deinit();
 
     const win = gtk.ApplicationWindow.new(app).as(gtk.Window);

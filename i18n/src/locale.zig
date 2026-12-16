@@ -41,7 +41,9 @@ pub const Preferences = struct {
     }
     fn add(self: *Preferences, s: []const u8) void {
         for (0..self.len) |i| if (std.mem.eql(u8, self.get(i), s)) return;
-        if (self.len == self.values.len) return;
+        // The last slot is kept for the English fallback.
+        const room = if (std.mem.eql(u8, s, "en")) self.values.len else self.values.len - 1;
+        if (self.len >= room) return;
         @memcpy(self.values[self.len][0..s.len], s);
         self.lengths[self.len] = @intCast(s.len);
         self.len += 1;
@@ -62,7 +64,8 @@ pub const Preferences = struct {
     pub fn resolve(override: []const u8, language: []const u8, all: []const u8, messages: []const u8, lang: []const u8) Preferences {
         var result: Preferences = .{};
         if (override.len > 0) {
-            result.append(override);
+            var parts = std.mem.splitScalar(u8, override, ':');
+            while (parts.next()) |part| result.append(part);
         } else {
             const base = if (all.len > 0) all else if (messages.len > 0) messages else if (lang.len > 0) lang else "C";
             // The C locale disables LANGUAGE. C.UTF-8 permits translated UI.
@@ -90,4 +93,14 @@ test "locale preference ordering and safe regional fallback" {
     try std.testing.expect(!valid("../../de"));
     var b: [64]u8 = undefined;
     try std.testing.expectEqualStrings("sr_RS@latin", canonical(&b, "sr_RS.UTF-8@latin").?);
+}
+
+test "an override list is split and English always stays last" {
+    const listed = Preferences.resolve("fr:de", "", "", "", "");
+    try std.testing.expectEqualStrings("fr", listed.get(0));
+    try std.testing.expectEqualStrings("de", listed.get(1));
+    try std.testing.expectEqualStrings("en", listed.get(2));
+    const crowded = Preferences.resolve("", "aa_AA@x:bb_BB@x:cc_CC@x:dd_DD@x:ee_EE@x:ff_FF@x:gg_GG@x:hh_HH@x:ii_II@x", "", "", "de_DE");
+    try std.testing.expectEqual(crowded.values.len, crowded.len);
+    try std.testing.expectEqualStrings("en", crowded.get(crowded.len - 1));
 }

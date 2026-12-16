@@ -43,7 +43,7 @@ pub const Catalog = struct {
             previous = singular;
         }
         const header = self.lookup("") orelse return error.InvalidCatalog;
-        if (std.mem.indexOf(u8, header, "charset=UTF-8") == null) return error.InvalidCatalog;
+        if (std.ascii.findIgnoreCase(header, "charset=utf-8") == null) return error.InvalidCatalog;
         if (std.mem.indexOf(u8, header, "Plural-Forms:")) |start| {
             const line = header[start..(std.mem.indexOfScalarPos(u8, header, start, '\n') orelse header.len)];
             const f = std.mem.indexOf(u8, line, "nplurals=") orelse return error.InvalidCatalog;
@@ -51,7 +51,8 @@ pub const Catalog = struct {
             self.forms = std.fmt.parseInt(u8, std.mem.trim(u8, line[f + 9 .. end], " "), 10) catch return error.InvalidCatalog;
             if (self.forms == 0 or self.forms > 16) return error.InvalidCatalog;
             const p = std.mem.indexOf(u8, line, "plural=") orelse return error.InvalidCatalog;
-            self.expression = std.mem.trim(u8, line[p + 7 ..], " ;\r");
+            const expression = line[p + 7 ..];
+            self.expression = std.mem.trim(u8, expression[0..(std.mem.indexOfScalar(u8, expression, ';') orelse expression.len)], " \r");
             _ = try plural.evaluate(self.expression, 1);
         }
         return self;
@@ -109,4 +110,20 @@ test "both byte orders lookup and corrupted offsets lengths and UTF-8" {
         bytes[61] = 0xff;
         try std.testing.expectError(error.InvalidCatalog, Catalog.parse(&bytes));
     }
+}
+
+fn headerOnly(buffer: []u8, header: []const u8) []const u8 {
+    const words = [_]u32{ 0x950412de, 0, 1, 28, 36, 0, 0, 0, 44, @intCast(header.len), 45 };
+    for (words, 0..) |word, i| std.mem.writeInt(u32, buffer[i * 4 ..][0..4], word, .little);
+    buffer[44] = 0;
+    @memcpy(buffer[45..][0..header.len], header);
+    buffer[45 + header.len] = 0;
+    return buffer[0 .. 46 + header.len];
+}
+
+test "header charset is case-insensitive and the plural expression ends at its semicolon" {
+    var buffer: [256]u8 = undefined;
+    const parsed = try Catalog.parse(headerOnly(&buffer, "Content-Type: text/plain; charset=utf-8\nPlural-Forms: nplurals=2; plural=(n != 1); extra\n"));
+    try std.testing.expectEqualStrings("(n != 1)", parsed.expression);
+    try std.testing.expectEqual(@as(u8, 2), parsed.forms);
 }

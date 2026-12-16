@@ -58,7 +58,6 @@ pub fn main() void {
     gtk.init();
     pearl.init();
     const display = gdk.Display.getDefault() orelse return;
-    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
     var style = pearl.Style.init(display);
     defer style.deinit();
     const app = gtk.Application.new("org.libpearl.Demo", .{ .non_unique = true });
