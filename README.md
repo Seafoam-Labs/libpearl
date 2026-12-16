@@ -65,6 +65,18 @@ CSS class names (`pearl-card`, `pearl-tile`, `settings-*`) and `--pearl-*`
 custom properties are stable; community theme packages and existing sheets keep
 working. The resource bundle lives under `/org/libpearl`.
 
+An app can tune the controls without overriding their rules by setting these
+on its root widget; each falls back to the default shown:
+
+| property | default | used by |
+| --- | --- | --- |
+| `--pearl-radius-control` | `999px` | buttons, entries, linked groups |
+| `--pearl-button-padding` | `9px 16px` | buttons |
+| `--pearl-button-min-height` | `20px` | buttons |
+| `--pearl-entry-padding` | `10px 14px` | entries |
+| `--pearl-control-outline` | `transparent` | button borders |
+| `--pearl-checked-bg`, `--pearl-checked-fg` | primary, on-primary | checked buttons |
+
 ## Build
 
 ```sh
