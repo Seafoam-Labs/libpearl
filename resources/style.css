@@ -20,6 +20,7 @@
 .pearl-root.$scope button:checked:active { background: mix(var(--pearl-checked-bg, var(--pearl-primary-container)), var(--pearl-checked-fg, var(--pearl-on-container)), 0.12); }
 .pearl-root.$scope button.pearl-primary:active, .pearl-root.$scope button.suggested-action:active { background: mix(var(--pearl-primary), var(--pearl-on-primary), 0.12); }
 .pearl-root.$scope button:disabled { background: var(--pearl-low); color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.3); opacity: 1; }
+.pearl-root.$scope button.pearl-primary:disabled, .pearl-root.$scope button.suggested-action:disabled { background: alpha(var(--pearl-primary), 0.12); }
 .pearl-root.$scope button.flat:not(:checked) { background: transparent; border-color: transparent; }
 .pearl-root.$scope button.flat:not(:checked):hover { background: alpha(var(--pearl-outline), 0.12); }
 .pearl-root.$scope .linked:not(.vertical) > button, .pearl-root.$scope .linked:not(.vertical) > entry, .pearl-root.$scope .linked:not(.vertical) > searchentry, .pearl-root.$scope .linked:not(.vertical) > menubutton > button, .pearl-root.$scope .linked:not(.vertical) > dropdown > button { border-radius: 0; }
