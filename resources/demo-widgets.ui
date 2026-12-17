@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Standard GTK widgets in each state, so stylesheet changes show on every one. -->
+<interface>
+  <object class="GtkHeaderBar" id="titlebar">
+    <child type="title">
+      <object class="GtkStackSwitcher">
+        <property name="stack">pages</property>
+      </object>
+    </child>
+    <child type="end">
+      <object class="GtkMenuButton">
+        <property name="icon-name">open-menu-symbolic</property>
+        <property name="tooltip-text">Menu</property>
+        <property name="menu-model">menu</property>
+      </object>
+    </child>
+  </object>
+  <menu id="menu">
+    <section>
+      <item><attribute name="label">Preferences</attribute></item>
+      <item><attribute name="label">About</attribute></item>
+    </section>
+  </menu>
+  <object class="GtkStack" id="pages"/>
+          <object class="GtkBox" id="widgets">
+            <property name="spacing">16</property>
+            <property name="homogeneous">1</property>
+            <property name="margin-top">16</property>
+            <property name="margin-bottom">16</property>
+            <property name="margin-start">16</property>
+            <property name="margin-end">16</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">16</property>
+                <child>
+                  <object class="GtkBox">
+                    <style><class name="pearl-card"/></style>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">10</property>
+                    <child><object class="GtkLabel"><property name="label">Buttons</property><property name="xalign">0</property><style><class name="pearl-card-title"/></style></object></child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child><object class="GtkButton"><property name="label">Default</property></object></child>
+                        <child><object class="GtkButton"><property name="label">Suggested</property><style><class name="suggested-action"/></style></object></child>
+                        <child><object class="GtkButton"><property name="label">Destructive</property><style><class name="destructive-action"/></style></object></child>
+                        <child><object class="GtkButton"><property name="label">Flat</property><style><class name="flat"/></style></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child><object class="GtkButton"><property name="label">Default</property><property name="sensitive">0</property></object></child>
+                        <child><object class="GtkButton"><property name="label">Suggested</property><property name="sensitive">0</property><style><class name="suggested-action"/></style></object></child>
+                        <child><object class="GtkButton"><property name="label">Destructive</property><property name="sensitive">0</property><style><class name="destructive-action"/></style></object></child>
+                        <child><object class="GtkButton"><property name="icon-name">edit-delete-symbolic</property><property name="tooltip-text">Icon</property></object></child>
+                        <child><object class="GtkButton"><property name="icon-name">list-add-symbolic</property><style><class name="circular"/></style></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkBox">
+                            <style><class name="linked"/></style>
+                            <child><object class="GtkToggleButton" id="day"><property name="label">Day</property><property name="active">1</property></object></child>
+                            <child><object class="GtkToggleButton"><property name="label">Week</property><property name="group">day</property></object></child>
+                            <child><object class="GtkToggleButton"><property name="label">Month</property><property name="group">day</property></object></child>
+                          </object>
+                        </child>
+                        <child><object class="GtkToggleButton"><property name="label">Toggle</property></object></child>
+                        <child><object class="GtkLinkButton"><property name="label">Link</property><property name="uri">https://example.org</property></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkMenuButton">
+                            <property name="label">Menu</property>
+                            <property name="menu-model">menu</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkDropDown">
+                            <property name="model"><object class="GtkStringList"><items><item>Dropdown</item><item>Second</item></items></object></property>
+                          </object>
+                        </child>
+                        <child><object class="GtkSpinner"><property name="spinning">1</property></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child><object class="GtkButton"><property name="label">Success</property><style><class name="success"/></style></object></child>
+                        <child><object class="GtkButton"><property name="label">Warning</property><style><class name="warning"/></style></object></child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <style><class name="pearl-card"/></style>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">10</property>
+                    <child><object class="GtkLabel"><property name="label">Choices</property><property name="xalign">0</property><style><class name="pearl-card-title"/></style></object></child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">12</property>
+                        <child><object class="GtkCheckButton"><property name="label">Check</property><property name="active">1</property></object></child>
+                        <child><object class="GtkCheckButton"><property name="label">Unchecked</property></object></child>
+                        <child><object class="GtkCheckButton"><property name="label">Mixed</property><property name="inconsistent">1</property></object></child>
+                        <child><object class="GtkCheckButton"><property name="label">Disabled</property><property name="active">1</property><property name="sensitive">0</property></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">12</property>
+                        <child><object class="GtkCheckButton" id="radio"><property name="label">Radio</property><property name="active">1</property></object></child>
+                        <child><object class="GtkCheckButton"><property name="label">Other</property><property name="group">radio</property></object></child>
+                        <child><object class="GtkCheckButton"><property name="label">Disabled</property><property name="group">radio</property><property name="sensitive">0</property></object></child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">12</property>
+                        <child><object class="GtkSwitch"><property name="active">1</property></object></child>
+                        <child><object class="GtkSwitch"/></child>
+                        <child><object class="GtkSwitch"><property name="active">1</property><property name="sensitive">0</property></object></child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <style><class name="pearl-card"/></style>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">10</property>
+                    <child><object class="GtkLabel"><property name="label">Progress</property><property name="xalign">0</property><style><class name="pearl-card-title"/></style></object></child>
+                    <child><object class="GtkScale"><property name="adjustment"><object class="GtkAdjustment"><property name="upper">100</property><property name="value">40</property></object></property><property name="draw-value">1</property></object></child>
+                    <child><object class="GtkScale"><property name="sensitive">0</property><property name="adjustment"><object class="GtkAdjustment"><property name="upper">100</property><property name="value">70</property></object></property></object></child>
+                    <child><object class="GtkProgressBar"><property name="fraction">0.6</property><property name="text">60%</property><property name="show-text">1</property></object></child>
+                    <child><object class="GtkProgressBar"><property name="fraction">0.8</property><style><class name="success"/></style></object></child>
+                    <child><object class="GtkProgressBar"><property name="fraction">0.45</property><style><class name="warning"/></style></object></child>
+                    <child><object class="GtkLevelBar"><property name="value">0.2</property></object></child>
+                    <child><object class="GtkLevelBar"><property name="value">0.6</property></object></child>
+                    <child><object class="GtkLevelBar"><property name="value">1</property></object></child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">16</property>
+                <child>
+                  <object class="GtkBox">
+                    <style><class name="pearl-card"/></style>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">10</property>
+                    <child><object class="GtkLabel"><property name="label">Entries</property><property name="xalign">0</property><style><class name="pearl-card-title"/></style></object></child>
+                    <child><object class="GtkEntry"><property name="placeholder-text">Entry</property></object></child>
+                    <child><object class="GtkEntry"><property name="text">Filled entry</property><property name="secondary-icon-name">edit-clear-symbolic</property></object></child>
+                    <child><object class="GtkPasswordEntry"><property name="text">secret</property><property name="show-peek-icon">1</property></object></child>
+                    <child><object class="GtkSearchEntry"><property name="placeholder-text">Search</property></object></child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <property name="homogeneous">1</property>
+                        <child><object class="GtkEntry"><property name="text">Error</property><style><class name="error"/></style></object></child>
+                        <child><object class="GtkEntry"><property name="text">Warning</property><style><class name="warning"/></style></object></child>
+                        <child><object class="GtkEntry"><property name="text">Success</property><style><class name="success"/></style></object></child>
+                      </object>
+                    </child>
+                    <child><object class="GtkEntry"><property name="text">Disabled</property><property name="sensitive">0</property></object></child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">8</property>
+                        <child><object class="GtkSpinButton"><property name="adjustment"><object class="GtkAdjustment"><property name="upper">100</property><property name="value">12</property><property name="step-increment">1</property></object></property></object></child>
+                        <child><object class="GtkSpinButton"><property name="sensitive">0</property><property name="adjustment"><object class="GtkAdjustment"><property name="upper">100</property><property name="value">3</property><property name="step-increment">1</property></object></property></object></child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <style><class name="pearl-card"/></style>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">10</property>
+                    <child><object class="GtkLabel"><property name="label">Text</property><property name="xalign">0</property><style><class name="pearl-card-title"/></style></object></child>
+                    <child>
+                      <object class="GtkScrolledWindow">
+                        <property name="min-content-height">90</property>
+                        <property name="has-frame">1</property>
+                        <property name="child">
+                          <object class="GtkTextView">
+                            <property name="wrap-mode">word</property>
+                            <property name="buffer"><object class="GtkTextBuffer"><property name="text">A text view with a frame. It wraps long lines and scrolls once the text grows past its height.</property></object></property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkFrame">
+                        <property name="label">Frame</property>
+                        <property name="child"><object class="GtkLabel"><property name="label">Framed content</property><property name="margin-top">8</property><property name="margin-bottom">8</property></object></property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander">
+                        <property name="label">Expander</property>
+                        <property name="expanded">1</property>
+                        <property name="child"><object class="GtkLabel"><property name="label">Revealed content</property><property name="xalign">0</property></object></property>
+                      </object>
+                    </child>
+                    <child><object class="GtkSeparator"/></child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">12</property>
+                        <child><object class="GtkLabel"><property name="label">Dim</property><style><class name="dim-label"/></style></object></child>
+                        <child><object class="GtkLabel"><property name="label">Accent</property><style><class name="accent"/></style></object></child>
+                        <child><object class="GtkLabel"><property name="label">Success</property><style><class name="success"/></style></object></child>
+                        <child><object class="GtkLabel"><property name="label">Warning</property><style><class name="warning"/></style></object></child>
+                        <child><object class="GtkLabel"><property name="label">Error</property><style><class name="error"/></style></object></child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">16</property>
+                <child>
+                  <object class="GtkNotebook">
+                    <child>
+                      <object class="GtkNotebookPage">
+                        <property name="tab"><object class="GtkLabel"><property name="label">Notebook</property></object></property>
+                        <property name="child"><object class="GtkLabel"><property name="label">First tab</property><property name="margin-top">24</property><property name="margin-bottom">24</property></object></property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkNotebookPage">
+                        <property name="tab"><object class="GtkLabel"><property name="label">Second</property></object></property>
+                        <property name="child"><object class="GtkLabel"><property name="label">Second tab</property></object></property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBox" id="list">
+                    <property name="selection-mode">single</property>
+                    <style><class name="boxed-list"/></style>
+                    <child><object class="GtkListBoxRow"><property name="child"><object class="GtkLabel"><property name="label">List box row</property><property name="xalign">0</property><property name="margin-top">10</property><property name="margin-bottom">10</property><property name="margin-start">12</property></object></property></object></child>
+                    <child><object class="GtkListBoxRow" id="selected_row"><property name="child"><object class="GtkLabel"><property name="label">Selected row</property><property name="xalign">0</property><property name="margin-top">10</property><property name="margin-bottom">10</property><property name="margin-start">12</property></object></property></object></child>
+                    <child><object class="GtkListBoxRow"><property name="sensitive">0</property><property name="child"><object class="GtkLabel"><property name="label">Disabled row</property><property name="xalign">0</property><property name="margin-top">10</property><property name="margin-bottom">10</property><property name="margin-start">12</property></object></property></object></child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkScrolledWindow">
+                    <property name="min-content-height">170</property>
+                    <property name="has-frame">1</property>
+                    <property name="child">
+                      <object class="GtkColumnView" id="columns">
+                        <property name="show-row-separators">1</property>
+                        <property name="model">
+                          <object class="GtkSingleSelection">
+                            <property name="model"><object class="GtkStringList"><items><item>firefox</item><item>gtk4</item><item>libpearl</item><item>zig</item></items></object></property>
+                          </object>
+                        </property>
+                        <child>
+                          <object class="GtkColumnViewColumn">
+                            <property name="title">Column view</property>
+                            <property name="expand">1</property>
+                            <property name="factory">
+                              <object class="GtkBuilderListItemFactory">
+                                <property name="bytes"><![CDATA[
+<interface>
+  <template class="GtkListItem">
+    <property name="child"><object class="GtkLabel"><property name="xalign">0</property><binding name="label"><lookup name="string" type="GtkStringObject"><lookup name="item">GtkListItem</lookup></lookup></binding></object></property>
+  </template>
+</interface>
+]]></property>
+                              </object>
+                            </property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkColumnViewColumn">
+                            <property name="title">Version</property>
+                            <property name="factory">
+                              <object class="GtkBuilderListItemFactory">
+                                <property name="bytes"><![CDATA[
+<interface>
+  <template class="GtkListItem">
+    <property name="child"><object class="GtkLabel"><property name="label">1.0</property><style><class name="dim-label"/></style></object></property>
+  </template>
+</interface>
+]]></property>
+                              </object>
+                            </property>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkPaned">
+                    <property name="wide-handle">1</property>
+                    <property name="position">180</property>
+                    <property name="start-child"><object class="GtkLabel"><property name="label">Paned start</property><property name="margin-top">16</property><property name="margin-bottom">16</property></object></property>
+                    <property name="end-child"><object class="GtkLabel"><property name="label">End</property></object></property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCalendar">
+                    <property name="year">2026</property>
+                    <property name="month">11</property>
+                    <property name="day">17</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkActionBar">
+                    <child type="start"><object class="GtkButton"><property name="label">Action bar</property></object></child>
+                    <child type="end"><object class="GtkButton"><property name="label">Apply</property><style><class name="suggested-action"/></style></object></child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+</interface>

@@ -185,6 +185,7 @@ pub fn build(b: *std.Build) void {
     // ---- standalone demo ----
     const demo_module = b.addModule("libpearl_demo", .{ .root_source_file = b.path("src/demo.zig"), .target = target, .optimize = optimize, .link_libc = true });
     demo_module.addImport("pearl", facade);
+    demo_module.addAnonymousImport("demo_widgets", .{ .root_source_file = b.path("resources/demo-widgets.ui") });
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name| demo_module.addImport(name, bindings.module(name));
     demo_module.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
     const demo = b.addExecutable(.{ .name = "libpearl-demo", .root_module = demo_module });

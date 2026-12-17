@@ -5,6 +5,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const gio = @import("gio2");
+const gobject = @import("gobject2");
 const pearl = @import("pearl");
 const a = std.heap.c_allocator;
 
@@ -15,9 +16,17 @@ const Demo = struct {
     fn activate(_: *gio.Application, self: *Demo) callconv(.c) void {
         const win = gtk.ApplicationWindow.new(self.app).as(gtk.Window);
         win.setTitle("libpearl demo");
-        win.setDefaultSize(760, 680);
+        win.setDefaultSize(1440, 900);
         const widget = win.as(gtk.Widget);
+        if (!prefersDark()) self.style.setPalette("pearl-light", pearl.theme.light);
         self.style.apply(widget);
+
+        // The widget gallery: standard GTK widgets in each state.
+        const ui = @embedFile("demo_widgets");
+        const builder = gtk.Builder.newFromString(ui, ui.len);
+        defer builder.unref();
+        const pages = gobject.ext.cast(gtk.Stack, builder.getObject("pages").?).?;
+        win.setTitlebar(gobject.ext.cast(gtk.Widget, builder.getObject("titlebar").?).?);
 
         const body = pearl.widgets.column(16);
         body.as(gtk.Widget).setMarginTop(24);
@@ -49,8 +58,25 @@ const Demo = struct {
 
         const scroll = gtk.ScrolledWindow.new();
         scroll.setChild(pearl.widgets.clamp(680, body.as(gtk.Widget)));
-        win.setChild(scroll.as(gtk.Widget));
+        _ = pages.addTitled(scroll.as(gtk.Widget), "components", "Components");
+        const gallery = gtk.ScrolledWindow.new();
+        gallery.setChild(gobject.ext.cast(gtk.Widget, builder.getObject("widgets").?).?);
+        _ = pages.addTitled(gallery.as(gtk.Widget), "widgets", "Widgets");
+        gobject.ext.cast(gtk.ListBox, builder.getObject("list").?).?.selectRow(gobject.ext.cast(gtk.ListBoxRow, builder.getObject("selected_row").?));
+        // LIBPEARL_DEMO_PAGE=widgets opens the gallery, for screenshots.
+        if (std.c.getenv("LIBPEARL_DEMO_PAGE")) |page| pages.setVisibleChildName(page);
+        win.setChild(pages.as(gtk.Widget));
         win.present();
+    }
+
+    /// Follows the desktop's dark preference, as GTK reports it.
+    fn prefersDark() bool {
+        const settings = gtk.Settings.getDefault() orelse return true;
+        var value = std.mem.zeroes(gobject.Value);
+        _ = value.init(gobject.typeFromName("gboolean"));
+        defer value.unset();
+        settings.as(gobject.Object).getProperty("gtk-application-prefer-dark-theme", &value);
+        return value.getBoolean() != 0;
     }
 };
 
