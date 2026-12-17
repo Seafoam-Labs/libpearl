@@ -241,6 +241,8 @@ pub fn formLine(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8,
     control.setHalign(.end);
     control.setValign(.center);
     name(control, title);
+    // A relation rather than a copied string, so `describeRow` updates reach it too.
+    control.as(gtk.Accessible).updateRelation(.described_by, detail.as(gtk.Accessible), @as(?*anyopaque, null), @as(c_int, -1));
     box.insert(control, -1);
     host.append(box.as(gtk.Widget));
     return box;

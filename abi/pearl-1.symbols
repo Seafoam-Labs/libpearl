@@ -99,6 +99,7 @@ pearl_style_deinit
 pearl_style_init
 pearl_style_provider
 pearl_style_refresh
+pearl_style_remove
 pearl_style_set_palette
 pearl_tag_expander_arrow
 pearl_themes_dispatch

@@ -12,9 +12,10 @@ const theme = @import("libpearl_pure").theme;
 const a = std.heap.c_allocator;
 
 /// Provider priority contract (low to high):
-///   599 native GTK theme, 600 blur/base (APPLICATION), 601 library component
-///   (this), 602 per-widget overrides. USER (800) stays above all of them.
-pub const component_priority: c_uint = 601;
+///   599 native GTK theme, 600 blur/base (APPLICATION), 800 the user's
+///   gtk.css (USER), 801 library component (this), 802 per-widget overrides.
+///   Above USER so a desktop's gtk.css cannot restyle components.
+pub const component_priority: c_uint = gtk.STYLE_PROVIDER_PRIORITY_USER + 1;
 const applied_key = "pearl-style-applied";
 
 /// Apply the root scope plus surface classes to a widget. Centralizes the
@@ -28,13 +29,19 @@ pub fn scope(widget: *gtk.Widget, classes: []const [*:0]const u8) void {
 pub const Style = struct {
     display: *gdk.Display,
     provider: *gtk.CssProvider,
+    vars: *gtk.CssProvider,
     scope: [:0]const u8 = "pearl-dark",
     palette: theme.Palette = theme.dark,
     owned: ?std.heap.ArenaAllocator = null,
 
     pub fn init(display: *gdk.Display) Style {
+        const vars = gtk.CssProvider.new();
+        gtk.StyleContext.addProviderForDisplay(display, vars.as(gtk.StyleProvider), component_priority);
         const provider = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(display, provider.as(gtk.StyleProvider), component_priority);
+        // A provider ignores the desktop's contrast preference unless bound to it; both are GTK 4.20.
+        if (gtk.getMajorVersion() > 4 or gtk.getMinorVersion() >= 20)
+            _ = gtk.Settings.getForDisplay(display).as(gobject.Object).bindProperty("gtk-interface-contrast", provider.as(gobject.Object), "prefers-contrast", .{ .sync_create = true });
         // Tier 1: installed icons override the embedded bundle when present;
         // GTK ignores search paths that do not exist.
         const icons = std.fs.path.join(a, &.{ @import("resources.zig").dataDir(), "icons" }) catch null;
@@ -47,7 +54,7 @@ pub const Style = struct {
             }
         }
         gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
-        var self: Style = .{ .display = display, .provider = provider };
+        var self: Style = .{ .display = display, .provider = provider, .vars = vars };
         self.refresh();
         return self;
     }
@@ -55,10 +62,23 @@ pub const Style = struct {
     /// Re-expand the component stylesheet (Tier 1 file or embedded) for the
     /// active scope/palette.
     pub fn refresh(self: *Style) void {
+        const vars = theme.paletteVars(a, self.scope, self.palette) catch return;
+        defer a.free(vars);
+        self.reload(vars);
+    }
+
+    fn reload(self: *Style, vars: []const u8) void {
         const raw = @import("resources.zig").styleCss();
-        const sheet = theme.scopedCss(a, raw, self.scope, self.palette) catch return;
+        const sheet = theme.scopedRules(a, raw, self.scope) catch return;
         defer a.free(sheet);
+        self.loadVars(vars);
         self.provider.loadFromString(sheet);
+    }
+
+    fn loadVars(self: *Style, vars: []const u8) void {
+        const z = a.dupeSentinel(u8, vars, 0) catch return;
+        defer a.free(z);
+        self.vars.loadFromString(z);
     }
 
     /// Tag a toplevel with the root scope so component selectors match.
@@ -66,6 +86,14 @@ pub const Style = struct {
         widget.addCssClass("pearl-root");
         widget.addCssClass(self.scope);
         widget.as(gobject.Object).setData(applied_key, self);
+    }
+
+    /// Undo `apply`, for a window that switches to the desktop's own theme.
+    pub fn remove(self: *Style, widget: *gtk.Widget) void {
+        if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) return;
+        widget.removeCssClass("pearl-root");
+        widget.removeCssClass(self.scope);
+        widget.as(gobject.Object).setData(applied_key, null);
     }
 
     /// Copies `new_scope` and `palette`, and moves toplevels tagged by this
@@ -76,16 +104,19 @@ pub const Style = struct {
             arena.deinit();
             return;
         };
-        if (!cssSafe(copy.scope, copy.palette)) {
+        // paletteVars refuses values and scopes the stylesheet would reject.
+        const vars = theme.paletteVars(a, copy.scope, copy.palette) catch {
             arena.deinit();
             return;
-        }
+        };
+        defer a.free(vars);
+        const same_scope = std.mem.eql(u8, self.scope, copy.scope);
         self.retag(copy.scope);
         if (self.owned) |*old| old.deinit();
         self.owned = arena;
         self.scope = copy.scope;
         self.palette = copy.palette;
-        self.refresh();
+        if (same_scope) self.loadVars(vars) else self.reload(vars);
     }
 
     fn retag(self: *Style, new_scope: [:0]const u8) void {
@@ -106,25 +137,13 @@ pub const Style = struct {
     pub fn deinit(self: *Style) void {
         gtk.StyleContext.removeProviderForDisplay(self.display, self.provider.as(gtk.StyleProvider));
         self.provider.unref();
+        gtk.StyleContext.removeProviderForDisplay(self.display, self.vars.as(gtk.StyleProvider));
+        self.vars.unref();
         if (self.owned) |*arena| arena.deinit();
     }
 };
 
 const Owned = struct { scope: [:0]const u8, palette: theme.Palette };
-
-fn cssSafe(scope_name: []const u8, palette: theme.Palette) bool {
-    const vars = theme.paletteVars(a, scope_name, palette) catch return false;
-    a.free(vars);
-    return true;
-}
-
-test "setPalette refuses palettes the stylesheet would reject" {
-    try std.testing.expect(cssSafe("pearl-light", theme.light));
-    var bad = theme.light;
-    bad.primary = "#abc";
-    try std.testing.expect(!cssSafe("pearl-light", bad));
-    try std.testing.expect(!cssSafe("pearl.custom", theme.light));
-}
 
 fn own(allocator: std.mem.Allocator, scope_name: [:0]const u8, palette: theme.Palette) !Owned {
     var copy = palette;

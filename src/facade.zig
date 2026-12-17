@@ -59,6 +59,7 @@ extern fn pearl_style_init(display: *gdk.Display) *PearlStyle;
 extern fn pearl_style_provider(handle: *PearlStyle) *gtk.CssProvider;
 extern fn pearl_style_refresh(handle: *PearlStyle) void;
 extern fn pearl_style_apply(handle: *PearlStyle, widget: *gtk.Widget) void;
+extern fn pearl_style_remove(handle: *PearlStyle, widget: *gtk.Widget) void;
 extern fn pearl_style_set_palette(handle: *PearlStyle, new_scope: [*:0]const u8, palette: PearlPalette) void;
 extern fn pearl_style_deinit(handle: ?*PearlStyle) void;
 extern fn pearl_readable(text: [*:0]const u8) ?[*:0]u8;
@@ -162,6 +163,9 @@ pub const Style = struct {
     }
     pub fn apply(self: *Style, widget: *gtk.Widget) void {
         pearl_style_apply(self.handle, widget);
+    }
+    pub fn remove(self: *Style, widget: *gtk.Widget) void {
+        pearl_style_remove(self.handle, widget);
     }
     pub fn setPalette(self: *Style, new_scope: [:0]const u8, palette: theme.Palette) void {
         self.scope = new_scope;
@@ -326,9 +330,14 @@ test "tier 1 installed stylesheet overrides the bundle" {
     defer alloc.free(zp);
     const marker = "/* tier1 override marker */\n";
     try std.testing.expect(g_file_set_contents(zp, marker.ptr, @intCast(marker.len), null) != 0);
+    const version_path = try std.fmt.allocPrintSentinel(alloc, "{s}/version", .{dir}, 0);
+    defer alloc.free(version_path);
+    const version = @import("libpearl_version").string;
+    try std.testing.expect(g_file_set_contents(version_path, version.ptr, @intCast(version.len), null) != 0);
     try std.testing.expect(setenv("PEARL_LIBPEARL_DATA", dir, 1) == 0);
     try std.testing.expectEqualStrings(marker, styleCss());
     _ = unlink(zp);
+    _ = unlink(version_path);
     _ = rmdir(dir);
 }
 

@@ -67,7 +67,13 @@ pub fn build(b: *std.Build) void {
     resource_command.addDirectoryArg(b.path("resources"));
     resource_command.addArg("--target");
     const libpearl_resources = resource_command.addOutputFileArg("libpearl.gresource");
+    // Without the dependency file, edits to the bundled files never rebuild the bundle.
+    _ = resource_command.addPrefixedDepFileOutputArg("--dependency-file=", "libpearl.gresource.d");
     core_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
+    const version = @import("build.zig.zon").version;
+    const version_files = b.addWriteFiles();
+    const libpearl_version = version_files.add("version.zig", b.fmt("pub const string = \"{s}\";\n", .{version}));
+    core_module.addAnonymousImport("libpearl_version", .{ .root_source_file = libpearl_version });
     engine_ctx.add(core_module, true, test_hooks, community);
     const core = b.addLibrary(.{
         .name = "pearl-1",
@@ -94,6 +100,7 @@ pub fn build(b: *std.Build) void {
     });
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name| facade.addImport(name, bindings.module(name));
     facade.addImport("libpearl_pure", pure_module);
+    facade.addAnonymousImport("libpearl_version", .{ .root_source_file = libpearl_version });
     // The static core archive's C dependencies must be linked by consumers.
     for ([_][]const u8{ "libpng", "libarchive", "libcurl" }) |name| facade.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
     facade.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
@@ -119,6 +126,7 @@ pub fn build(b: *std.Build) void {
         themes_module.addObjectFile(core_static.getEmittedBin());
     }
     themes_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
+    themes_module.addAnonymousImport("libpearl_version", .{ .root_source_file = libpearl_version });
     engine_ctx.add(themes_module, false, test_hooks, community);
 
     // ---- engine tests run against the impl side ----
@@ -132,6 +140,7 @@ pub fn build(b: *std.Build) void {
     engine_test_module.addImport("libpearl_pure", pure_module);
     engine_test_module.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
     engine_test_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
+    engine_test_module.addAnonymousImport("libpearl_version", .{ .root_source_file = libpearl_version });
     engine_ctx.add(engine_test_module, true, true, community);
     engine_test_module.addAnonymousImport("matugen_fixture", .{ .root_source_file = b.path("tests/fixtures/matugen-4.2.json") });
     engine_test_module.addImport("test_strings", testing);
@@ -150,6 +159,7 @@ pub fn build(b: *std.Build) void {
     source_module.addImport("libpearl_pure", pure_module);
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "giounix2", "glib2", "gobject2", "gdkpixbuf2", "pango1", "cairo1", "graphene1", "gsk4" }) |name| source_module.addImport(name, bindings.module(name));
     source_module.addAnonymousImport("libpearl_resources", .{ .root_source_file = libpearl_resources });
+    source_module.addAnonymousImport("libpearl_version", .{ .root_source_file = libpearl_version });
     const source_tests = b.addTest(.{ .root_module = source_module });
     const facade_tests = b.addTest(.{ .root_module = facade });
     const pure_tests = b.addTest(.{ .root_module = pure_module });
@@ -167,6 +177,8 @@ pub fn build(b: *std.Build) void {
 
     // ---- Tier 1 data: installed stylesheet + icons override the bundle ----
     b.installFile("resources/style.css", "share/libpearl/1/style.css");
+    const installed_version = version_files.add("version", b.fmt("{s}\n", .{version}));
+    b.getInstallStep().dependOn(&b.addInstallFileWithDir(installed_version, .prefix, "share/libpearl/1/version").step);
     b.installDirectory(.{ .source_dir = b.path("resources/icons"), .install_dir = .prefix, .install_subdir = "share/libpearl/1/icons" });
 
     // ---- standalone demo ----

@@ -157,6 +157,10 @@ export fn pearl_style_apply(handle: *PearlStyle, widget: *gtk.Widget) void {
     PearlStyle.cast(handle).apply(widget);
 }
 
+export fn pearl_style_remove(handle: *PearlStyle, widget: *gtk.Widget) void {
+    PearlStyle.cast(handle).remove(widget);
+}
+
 export fn pearl_style_set_palette(handle: *PearlStyle, new_scope: [*:0]const u8, palette: PearlPalette) void {
     PearlStyle.cast(handle).setPalette(std.mem.span(new_scope), toPalette(palette));
 }

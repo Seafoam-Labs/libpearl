@@ -81,6 +81,15 @@ pub fn cssVar(comptime field: []const u8) []const u8 {
 
 /// Sheets read `var(--pearl-<role>)`; `$role$` from older theme packages maps to the same variable.
 pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []const u8, palette: Palette) ![:0]u8 {
+    const sheet = try scopedRules(allocator, template, scope);
+    defer allocator.free(sheet);
+    const vars = try paletteVars(allocator, scope, palette);
+    defer allocator.free(vars);
+    return std.mem.concatWithSentinel(allocator, u8, &.{ vars, sheet }, 0);
+}
+
+/// `scopedCss` without the palette block, which `paletteVars` supplies.
+pub fn scopedRules(allocator: std.mem.Allocator, template: []const u8, scope: []const u8) ![:0]u8 {
     var sheet = try std.mem.replaceOwned(u8, allocator, template, "$scope", scope);
     defer allocator.free(sheet);
     inline for (@typeInfo(Palette).@"struct".field_names) |field| {
@@ -88,16 +97,15 @@ pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []co
         allocator.free(sheet);
         sheet = next;
     }
-    const vars = try paletteVars(allocator, scope, palette);
-    defer allocator.free(vars);
-    return std.mem.concatWithSentinel(allocator, u8, &.{ vars, sheet }, 0);
+    return allocator.dupeSentinel(u8, sheet, 0);
 }
 
 /// One custom-property block per scope; nested scopes such as previews override it.
+/// Values are `#rrggbb` or a `var(--name)` reference to the app's own property.
 pub fn paletteVars(allocator: std.mem.Allocator, scope: []const u8, palette: Palette) ![]u8 {
     if (scope.len == 0) return error.InvalidPalette;
-    for (scope) |ch| if (!std.ascii.isAlphanumeric(ch) and ch != '-' and ch != '_') return error.InvalidPalette;
-    inline for (@typeInfo(Palette).@"struct".field_names) |field| if (!@import("../util.zig").hex(@field(palette, field))) return error.InvalidPalette;
+    for (scope) |ch| if (!cssName(ch)) return error.InvalidPalette;
+    inline for (@typeInfo(Palette).@"struct".field_names) |field| if (!paletteValue(@field(palette, field))) return error.InvalidPalette;
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(allocator);
     try out.print(allocator, ".{s} {{", .{scope});
@@ -105,6 +113,19 @@ pub fn paletteVars(allocator: std.mem.Allocator, scope: []const u8, palette: Pal
     try out.appendSlice(allocator, " }\n");
     return out.toOwnedSlice(allocator);
 }
+
+fn cssName(ch: u8) bool {
+    return std.ascii.isAlphanumeric(ch) or ch == '-' or ch == '_';
+}
+
+fn paletteValue(value: []const u8) bool {
+    if (@import("../util.zig").hex(value)) return true;
+    const open = "var(--";
+    if (value.len <= open.len + 1 or !std.mem.startsWith(u8, value, open) or value[value.len - 1] != ')') return false;
+    for (value[open.len .. value.len - 1]) |ch| if (!cssName(ch)) return false;
+    return true;
+}
+
 pub fn validate(p: Palette) !void {
     inline for (@typeInfo(Palette).@"struct".field_names) |field| if (!@import("../util.zig").hex(@field(p, field))) return error.InvalidPalette;
     for ([_][2][]const u8{ .{ p.text, p.surface }, .{ p.text, p.high }, .{ p.secondary, p.container }, .{ p.on_primary, p.primary }, .{ p.on_container, p.primary_container }, .{ p.error_color, p.error_container } }) |pair| {
@@ -181,4 +202,36 @@ test "palette blocks reject values that are not colours" {
     try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
     try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "x { } window", dark));
     try std.testing.expectError(error.InvalidPalette, scopedCss(std.testing.allocator, ".$scope {}", "pearl-dark", bad));
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl.custom", dark));
+    bad.primary = "#abc";
+    try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
+    for ([_][]const u8{ "@app_accent", "var(--)", "var(--app-accent, red)", "var(--app-accent); } window { x: y", "var(--app accent)", "var(app-accent)" }) |value| {
+        bad.primary = value;
+        try std.testing.expectError(error.InvalidPalette, paletteVars(std.testing.allocator, "pearl-dark", bad));
+    }
+}
+
+test "palette blocks take references to the app's custom properties" {
+    var app = dark;
+    app.primary = "var(--app-accent)";
+    app.high = "var(--app_control_bg)";
+    const vars = try paletteVars(std.testing.allocator, "pearl-light", app);
+    defer std.testing.allocator.free(vars);
+    try std.testing.expect(std.mem.indexOf(u8, vars, "--pearl-primary: var(--app-accent);") != null);
+    try std.testing.expect(std.mem.indexOf(u8, vars, "--pearl-high: var(--app_control_bg);") != null);
+    try std.testing.expectError(error.InvalidPalette, validate(app));
+}
+
+test "palette block and scoped rules together match scopedCss" {
+    const alloc = std.testing.allocator;
+    const template = ".pearl-root.$scope button { color: $on_primary$; }";
+    const whole = try scopedCss(alloc, template, "pearl-light", light);
+    defer alloc.free(whole);
+    const vars = try paletteVars(alloc, "pearl-light", light);
+    defer alloc.free(vars);
+    const rules = try scopedRules(alloc, template, "pearl-light");
+    defer alloc.free(rules);
+    const joined = try std.mem.concat(alloc, u8, &.{ vars, rules });
+    defer alloc.free(joined);
+    try std.testing.expectEqualStrings(whole, joined);
 }
