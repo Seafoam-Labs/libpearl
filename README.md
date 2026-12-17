@@ -70,12 +70,17 @@ on its root widget; each falls back to the default shown:
 
 | property | default | used by |
 | --- | --- | --- |
-| `--pearl-radius-control` | `999px` | buttons, entries, linked groups |
-| `--pearl-button-padding` | `9px 16px` | buttons |
-| `--pearl-button-min-height` | `20px` | buttons |
-| `--pearl-entry-padding` | `10px 14px` | entries |
+| `--pearl-radius-small` | `4px` | checks, badges, inner details |
+| `--pearl-radius-field` | `8px` | entries, spin buttons, rows, menu items |
+| `--pearl-radius-control` | `12px` | buttons, tabs, linked groups |
+| `--pearl-radius-surface` | `20px` | cards, popovers, lists, panels |
+| `--pearl-success`, `--pearl-warning` | green and amber toward the text color | success and warning labels, entries, buttons, level bars |
+| `--pearl-button-padding` | `6px 12px` | buttons |
+| `--pearl-button-min-height` | `18px` | buttons |
+| `--pearl-entry-padding` | `0 10px` | entries |
+| `--pearl-entry-min-height` | `30px` | entries |
 | `--pearl-control-outline` | `transparent` | button borders |
-| `--pearl-checked-bg`, `--pearl-checked-fg` | primary, on-primary | checked buttons |
+| `--pearl-checked-bg`, `--pearl-checked-fg` | primary-container, on-container | checked and toggled buttons |
 
 ## Build
 
