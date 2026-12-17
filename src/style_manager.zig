@@ -16,6 +16,9 @@ const a = std.heap.c_allocator;
 ///   gtk.css (USER), 801 library component (this), 802 per-widget overrides.
 ///   Above USER so a desktop's gtk.css cannot restyle components.
 pub const component_priority: c_uint = gtk.STYLE_PROVIDER_PRIORITY_USER + 1;
+/// Layers sit above an app's own base sheet at `component_priority + 1`.
+pub const layer_priority: c_uint = component_priority + 2;
+pub const Layer = @import("resources.zig").Layer;
 const applied_key = "pearl-style-applied";
 
 /// Apply the root scope plus surface classes to a widget. Centralizes the
@@ -30,6 +33,8 @@ pub const Style = struct {
     display: *gdk.Display,
     provider: *gtk.CssProvider,
     vars: *gtk.CssProvider,
+    layers: *gtk.CssProvider,
+    enabled: std.EnumSet(Layer) = .empty,
     scope: [:0]const u8 = "pearl-dark",
     palette: theme.Palette = theme.dark,
     owned: ?std.heap.ArenaAllocator = null,
@@ -39,9 +44,13 @@ pub const Style = struct {
         gtk.StyleContext.addProviderForDisplay(display, vars.as(gtk.StyleProvider), component_priority);
         const provider = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(display, provider.as(gtk.StyleProvider), component_priority);
+        const layers = gtk.CssProvider.new();
+        gtk.StyleContext.addProviderForDisplay(display, layers.as(gtk.StyleProvider), layer_priority);
         // A provider ignores the desktop's contrast preference unless bound to it; both are GTK 4.20.
-        if (gtk.getMajorVersion() > 4 or gtk.getMinorVersion() >= 20)
-            _ = gtk.Settings.getForDisplay(display).as(gobject.Object).bindProperty("gtk-interface-contrast", provider.as(gobject.Object), "prefers-contrast", .{ .sync_create = true });
+        if (gtk.getMajorVersion() > 4 or gtk.getMinorVersion() >= 20) {
+            for ([_]*gtk.CssProvider{ provider, layers }) |p|
+                _ = gtk.Settings.getForDisplay(display).as(gobject.Object).bindProperty("gtk-interface-contrast", p.as(gobject.Object), "prefers-contrast", .{ .sync_create = true });
+        }
         // Tier 1: installed icons override the embedded bundle when present;
         // GTK ignores search paths that do not exist.
         const icons = std.fs.path.join(a, &.{ @import("resources.zig").dataDir(), "icons" }) catch null;
@@ -54,7 +63,7 @@ pub const Style = struct {
             }
         }
         gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
-        var self: Style = .{ .display = display, .provider = provider, .vars = vars };
+        var self: Style = .{ .display = display, .provider = provider, .vars = vars, .layers = layers };
         self.refresh();
         return self;
     }
@@ -73,6 +82,30 @@ pub const Style = struct {
         defer a.free(sheet);
         self.loadVars(vars);
         self.provider.loadFromString(sheet);
+        self.reloadLayers();
+    }
+
+    fn reloadLayers(self: *Style) void {
+        var css: std.ArrayList(u8) = .empty;
+        defer css.deinit(a);
+        var it = self.enabled.iterator();
+        while (it.next()) |layer| {
+            const rules = theme.scopedRules(a, @import("resources.zig").layerCss(layer), self.scope) catch return;
+            defer a.free(rules);
+            css.appendSlice(a, rules) catch return;
+        }
+        const z = a.dupeSentinel(u8, css.items, 0) catch return;
+        defer a.free(z);
+        self.layers.loadFromString(z);
+    }
+
+    /// Adds a layer's sheet and tags every toplevel this style applies with its class.
+    pub fn addLayer(self: *Style, layer: Layer) void {
+        if (self.enabled.contains(layer)) return;
+        self.enabled.insert(layer);
+        self.reloadLayers();
+        var windows = Toplevels.init(self);
+        while (windows.next()) |widget| widget.addCssClass(layerClass(layer));
     }
 
     fn loadVars(self: *Style, vars: []const u8) void {
@@ -85,6 +118,8 @@ pub const Style = struct {
     pub fn apply(self: *Style, widget: *gtk.Widget) void {
         widget.addCssClass("pearl-root");
         widget.addCssClass(self.scope);
+        var it = self.enabled.iterator();
+        while (it.next()) |layer| widget.addCssClass(layerClass(layer));
         widget.as(gobject.Object).setData(applied_key, self);
     }
 
@@ -93,6 +128,8 @@ pub const Style = struct {
         if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) return;
         widget.removeCssClass("pearl-root");
         widget.removeCssClass(self.scope);
+        var it = self.enabled.iterator();
+        while (it.next()) |layer| widget.removeCssClass(layerClass(layer));
         widget.as(gobject.Object).setData(applied_key, null);
     }
 
@@ -121,13 +158,8 @@ pub const Style = struct {
 
     fn retag(self: *Style, new_scope: [:0]const u8) void {
         if (std.mem.eql(u8, self.scope, new_scope)) return;
-        const windows = gtk.Window.getToplevels();
-        var i: c_uint = 0;
-        while (i < windows.getNItems()) : (i += 1) {
-            const object: *gobject.Object = @ptrCast(@alignCast(windows.getItem(i) orelse continue));
-            defer object.unref();
-            const widget = gobject.ext.cast(gtk.Widget, object) orelse continue;
-            if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) continue;
+        var windows = Toplevels.init(self);
+        while (windows.next()) |widget| {
             if (widget.hasCssClass(self.scope) == 0) continue;
             widget.removeCssClass(self.scope);
             widget.addCssClass(new_scope);
@@ -139,7 +171,49 @@ pub const Style = struct {
         self.provider.unref();
         gtk.StyleContext.removeProviderForDisplay(self.display, self.vars.as(gtk.StyleProvider));
         self.vars.unref();
+        gtk.StyleContext.removeProviderForDisplay(self.display, self.layers.as(gtk.StyleProvider));
+        self.layers.unref();
         if (self.owned) |*arena| arena.deinit();
+    }
+};
+
+fn layerClass(layer: Layer) [:0]const u8 {
+    return switch (layer) {
+        inline else => |l| comptime l.class(),
+    };
+}
+
+/// The toplevels a style applied, each held only while it is the current one.
+const Toplevels = struct {
+    style: *Style,
+    list: *gio.ListModel,
+    index: c_uint = 0,
+    current: ?*gobject.Object = null,
+
+    fn init(style: *Style) Toplevels {
+        return .{ .style = style, .list = gtk.Window.getToplevels() };
+    }
+
+    fn next(self: *Toplevels) ?*gtk.Widget {
+        if (self.current) |object| object.unref();
+        self.current = null;
+        while (self.index < self.list.getNItems()) {
+            const object: *gobject.Object = @ptrCast(@alignCast(self.list.getItem(self.index) orelse {
+                self.index += 1;
+                continue;
+            }));
+            self.index += 1;
+            self.current = object;
+            const widget = gobject.ext.cast(gtk.Widget, object) orelse {
+                object.unref();
+                self.current = null;
+                continue;
+            };
+            if (widget.as(gobject.Object).getData(applied_key) == @as(?*anyopaque, self.style)) return widget;
+            object.unref();
+            self.current = null;
+        }
+        return null;
     }
 };
 

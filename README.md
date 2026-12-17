@@ -82,6 +82,15 @@ on its root widget; each falls back to the default shown:
 | `--pearl-control-outline` | `transparent` | button borders |
 | `--pearl-checked-bg`, `--pearl-checked-fg` | primary-container, on-container | checked and toggled buttons |
 
+## Layers
+
+`style.addLayer(.shelly)` adds an app's layout sheet over the components, in
+its own provider at USER + 3 so it also sits above an app sheet at USER + 2.
+`apply` tags windows with the layer's class (`pearl-shelly`) and every layer
+rule is scoped to it, so other windows never match. Layers read the palette
+roles; the Shelly layer also reads `--pearl-success` and `--pearl-warning`
+from the app.
+
 ## Build
 
 ```sh

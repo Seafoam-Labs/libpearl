@@ -1,0 +1,137 @@
+/* Shelly's layout, on windows that `Style.addLayer(.shelly)` tags pearl-shelly.
+   Colors come from the palette roles. */
+.pearl-root.$scope.pearl-shelly { background: var(--pearl-surface); border-radius: var(--pearl-radius-surface, 20px); font-family: "Inter", "Cantarell", "Segoe UI", system-ui, sans-serif; font-size: 14px; --pearl-control-outline: var(--pearl-outline); --shelly-hairline: alpha(var(--pearl-text), 0.07); --shelly-hover: alpha(var(--pearl-text), 0.06); --shelly-tint: alpha(var(--pearl-text), 0.08); --shelly-ring: alpha(var(--pearl-text), 0.10); --shelly-ring-hover: alpha(var(--pearl-text), 0.16); --shelly-selected-ring: alpha(var(--pearl-on-container), 0.2); --shelly-accent-tint: alpha(var(--pearl-primary), 0.12); }
+/* Compositor-framed, maximized and tiled windows are square. */
+.pearl-root.$scope.pearl-shelly:not(.csd), .pearl-root.$scope.pearl-shelly.maximized, .pearl-root.$scope.pearl-shelly.fullscreen, .pearl-root.$scope.pearl-shelly.tiled, .pearl-root.$scope.pearl-shelly.tiled-top, .pearl-root.$scope.pearl-shelly.tiled-bottom, .pearl-root.$scope.pearl-shelly.tiled-left, .pearl-root.$scope.pearl-shelly.tiled-right, .pearl-root.$scope.pearl-shelly.square-corners { border-radius: 0; }
+.pearl-root.$scope.pearl-shelly .cell-meta { color: var(--pearl-secondary); }
+.pearl-root.$scope.pearl-shelly .cell-meta { font-feature-settings: "tnum"; }
+.pearl-root.$scope.pearl-shelly link { color: var(--pearl-primary); }
+
+/* Window chrome. */
+.pearl-root.$scope.pearl-shelly headerbar { min-height: 48px; padding: 0 12px; border-bottom: 1px solid var(--shelly-hairline); box-shadow: none; }
+.pearl-root.$scope.pearl-shelly .shelly-brand-dot { background: var(--pearl-primary); border-radius: 50%; box-shadow: 0 0 0 3px alpha(var(--pearl-primary), 0.22); }
+.pearl-root.$scope.pearl-shelly .shelly-brand-label { font-size: 14px; font-weight: 600; }
+
+/* Navigation. */
+.pearl-root.$scope.pearl-shelly .nav-rail { background: var(--pearl-low); padding: 8px 12px 16px; border-right: 1px solid var(--shelly-hairline); }
+.pearl-root.$scope.pearl-shelly .nav-topbar { background: var(--pearl-surface); padding: 12px 12px 6px; }
+.pearl-root.$scope.pearl-shelly .nav-group { color: var(--pearl-secondary); border-bottom: 1px solid var(--shelly-hairline); padding-bottom: 6px; }
+.pearl-root.$scope.pearl-shelly .nav-chevron { padding: 0 12px; }
+.pearl-root.$scope.pearl-shelly .nav-btn { background: transparent; border: none; box-shadow: inset 0 0 0 1px var(--shelly-ring); color: var(--pearl-text); }
+.pearl-root.$scope.pearl-shelly .nav-rail .nav-btn { border-radius: var(--pearl-radius-control, 12px); min-height: 40px; padding: 0 12px; margin: 2px 0; }
+.pearl-root.$scope.pearl-shelly .nav-btn:hover { background: var(--shelly-hover); box-shadow: inset 0 0 0 1px var(--shelly-ring-hover); }
+/* button.nav-selected outranks button.flat, which the nav buttons carry. */
+.pearl-root.$scope.pearl-shelly button.nav-selected, .pearl-root.$scope.pearl-shelly button.nav-selected:hover { background: var(--pearl-primary-container); color: var(--pearl-on-container); box-shadow: inset 0 0 0 1px var(--shelly-selected-ring); }
+.pearl-root.$scope.pearl-shelly .nav-selected label { font-weight: 600; }
+.pearl-root.$scope.pearl-shelly .nav-segment { background: var(--pearl-low); border: 1px solid var(--pearl-outline); border-radius: 999px; padding: 0; }
+/* The top bar's group is a linked box; its end buttons follow the pill so a selected end stays inside it. */
+.pearl-root.$scope.pearl-shelly .nav-segment > button.nav-btn { box-shadow: none; }
+.pearl-root.$scope.pearl-shelly .nav-segment > button.nav-btn:first-child { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.pearl-root.$scope.pearl-shelly .nav-segment > button.nav-btn:last-child { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+/* Project links: bare icons under the navigation; only hover shows a tile. */
+.pearl-root.$scope.pearl-shelly .project-links-footer { padding-top: 12px; border-top: 1px solid var(--shelly-hairline); }
+.pearl-root.$scope.pearl-shelly .project-links > button.link { min-width: 40px; min-height: 40px; padding: 0; border-radius: var(--pearl-radius-control, 12px); background: transparent; box-shadow: none; color: var(--pearl-secondary); }
+.pearl-root.$scope.pearl-shelly .project-links > button.link:hover { background: var(--shelly-hover); color: var(--pearl-text); }
+.pearl-root.$scope.pearl-shelly .project-links > button.link:active { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
+.pearl-root.$scope.pearl-shelly .project-links > button.link image { color: inherit; }
+/* The version pill in the corner of Settings opens the changelog. */
+.pearl-root.$scope.pearl-shelly button.version-link { min-height: 24px; padding: 1px 10px; border: 1px solid alpha(var(--pearl-primary), 0.45); border-radius: 999px; background: alpha(var(--pearl-primary), 0.08); box-shadow: none; font-size: 12px; font-weight: 600; color: var(--pearl-primary); }
+.pearl-root.$scope.pearl-shelly button.version-link:hover { border-color: var(--pearl-primary); background: alpha(var(--pearl-primary), 0.18); }
+.pearl-root.$scope.pearl-shelly button.version-link:active { background: alpha(var(--pearl-primary), 0.26); }
+
+/* Page headers. */
+.pearl-root.$scope.pearl-shelly .page-head { padding: 24px 24px 12px; }
+.pearl-root.$scope.pearl-shelly .page-heading { font-size: 28px; font-weight: 500; letter-spacing: -0.6px; }
+.pearl-root.$scope.pearl-shelly .page-subtitle { color: var(--pearl-secondary); margin-top: 4px; }
+
+/* Cards. Views let the window surface show through. */
+.pearl-root.$scope.pearl-shelly .page-body { margin: 0 24px 24px; }
+.pearl-root.$scope.pearl-shelly list, .pearl-root.$scope.pearl-shelly gridview, .pearl-root.$scope.pearl-shelly listview, .pearl-root.$scope.pearl-shelly columnview { background: transparent; }
+.pearl-root.$scope.pearl-shelly columnview.view, .pearl-root.$scope.pearl-shelly treeview.view, .pearl-root.$scope.pearl-shelly columnview.view > header > button, .pearl-root.$scope.pearl-shelly treeview.view > header > button { background: transparent; border: none; box-shadow: none; }
+.pearl-root.$scope.pearl-shelly list.boxed-list { background: var(--pearl-container); border-radius: var(--pearl-radius-surface, 20px); }
+.pearl-root.$scope.pearl-shelly list row:not(:first-child) { border-top: 1px solid var(--shelly-hairline); }
+.pearl-root.$scope.pearl-shelly .card, .pearl-root.$scope.pearl-shelly .pkg-card, .pearl-root.$scope.pearl-shelly .utility-row, .pearl-root.$scope.pearl-shelly .settings-card, .pearl-root.$scope.pearl-shelly .toolbar-card, .pearl-root.$scope.pearl-shelly .table-card, .pearl-root.$scope.pearl-shelly .flatpak-card, .pearl-root.$scope.pearl-shelly .updates-card, .pearl-root.$scope.pearl-shelly .code-card, .pearl-root.$scope.pearl-shelly .lockout-card, .pearl-root.$scope.pearl-shelly frame { background: var(--pearl-container); border-radius: var(--pearl-radius-surface, 20px); border: none; box-shadow: none; }
+.pearl-root.$scope.pearl-shelly .pkg-card { padding: 12px 16px; }
+.pearl-root.$scope.pearl-shelly .pkg-card:hover { background: var(--pearl-high); }
+.pearl-root.$scope.pearl-shelly .toolbar-card { margin: 12px 24px 16px; padding: 12px; }
+.pearl-root.$scope.pearl-shelly .table-card { margin: 0 24px 24px; }
+.pearl-root.$scope.pearl-shelly .table-card columnview > header > button:first-child, .pearl-root.$scope.pearl-shelly .table-card columnview > listview > row > cell:first-child { padding-left: 16px; }
+.pearl-root.$scope.pearl-shelly .flatpak-card list.boxed-list, .pearl-root.$scope.pearl-shelly .flatpak-card .inner-card { background: var(--pearl-high); border: none; border-radius: var(--pearl-radius-surface, 20px); }
+.pearl-root.$scope.pearl-shelly .flatpak-card .flatpak-content.background { background: var(--pearl-container); }
+.pearl-root.$scope.pearl-shelly .flatpak-nav { background: transparent; }
+.pearl-root.$scope.pearl-shelly .flatpak-nav > row { padding: 4px 8px; min-height: 24px; border: none; border-radius: var(--pearl-radius-field, 8px); }
+.pearl-root.$scope.pearl-shelly .flatpak-nav > row:hover:not(:selected) { background: var(--shelly-hover); }
+.pearl-root.$scope.pearl-shelly .question-layer { background: var(--pearl-container); border: 1px solid var(--pearl-outline); border-radius: var(--pearl-radius-surface, 20px); }
+.pearl-root.$scope.pearl-shelly .drop-zone { border-color: var(--pearl-secondary); border-radius: var(--pearl-radius-surface, 20px); }
+.pearl-root.$scope.pearl-shelly .drop-zone.drag-hover { border-color: var(--pearl-primary); background: var(--shelly-accent-tint); }
+.pearl-root.$scope.pearl-shelly .toast-card { border-radius: var(--pearl-radius-surface, 20px); }
+.pearl-root.$scope.pearl-shelly .spec-row { border-bottom: 1px solid var(--shelly-hairline); }
+.pearl-root.$scope.pearl-shelly .pill { background: var(--shelly-tint); color: var(--pearl-secondary); border-radius: 999px; }
+.pearl-root.$scope.pearl-shelly .pkg-status { border-radius: 999px; }
+.pearl-root.$scope.pearl-shelly .pkg-status.mini { font-size: 11px; padding: 2px 8px; }
+/* Text sits on its card instead of libpearl's filled text field. */
+.pearl-root.$scope.pearl-shelly textview, .pearl-root.$scope.pearl-shelly textview text, .pearl-root.$scope.pearl-shelly .terminal-output text { background: transparent; color: var(--pearl-text); }
+.pearl-root.$scope.pearl-shelly textview { padding: 0; border-radius: 0; }
+.pearl-root.$scope.pearl-shelly frame > scrolledwindow { background: transparent; }
+.pearl-root.$scope.pearl-shelly frame textview, .pearl-root.$scope.pearl-shelly .code-card textview { padding: 8px 12px; }
+
+/* Settings pages: a heading, an optional line of help, then a card of rows. */
+.pearl-root.$scope.pearl-shelly .settings-card { padding: 0; }
+.pearl-root.$scope.pearl-shelly .settings-form-row { padding: 12px 16px; margin-bottom: 0; }
+.pearl-root.$scope.pearl-shelly .settings-form-row:not(:first-child) { border-top: 1px solid var(--shelly-hairline); }
+/* Room under the last row for the floating save button. */
+.pearl-root.$scope.pearl-shelly .settings-page-body { padding: 8px 4px 88px; }
+/* The scrollbar ends above the save button (20px margin plus 40px height). */
+.pearl-root.$scope.pearl-shelly .settings-overlay scrolledwindow > scrollbar.vertical { margin-bottom: 68px; }
+.pearl-root.$scope.pearl-shelly button.suggested-action.settings-save { min-width: 0; padding: 0 20px; min-height: 40px; border-radius: var(--pearl-radius-control, 12px); box-shadow: 0 4px 14px alpha(black, 0.3); }
+.pearl-root.$scope.pearl-shelly .settings-group-title { font-size: 14px; font-weight: 600; margin: 0 4px; }
+.pearl-root.$scope.pearl-shelly .settings-group-description { color: var(--pearl-secondary); font-size: 12px; margin: 0 4px 4px; }
+.pearl-root.$scope.pearl-shelly .settings-row-title { font-size: 14px; }
+.pearl-root.$scope.pearl-shelly .settings-row-subtitle { color: var(--pearl-secondary); font-size: 12px; }
+.pearl-root.$scope.pearl-shelly .settings-row-icon { min-width: 32px; min-height: 32px; border-radius: var(--pearl-radius-field, 8px); background: alpha(var(--pearl-primary), 0.14); color: var(--pearl-primary); }
+
+/* Controls libpearl draws, in Shelly's sizes. */
+.pearl-root.$scope.pearl-shelly stackswitcher button:checked { border-color: var(--shelly-selected-ring); }
+.pearl-root.$scope.pearl-shelly menubutton.options-menu > button { min-width: 20px; padding: 0 4px; background: transparent; border-color: transparent; box-shadow: none; }
+.pearl-root.$scope.pearl-shelly menubutton.options-menu > button:hover, .pearl-root.$scope.pearl-shelly menubutton.options-menu > button:checked { background: var(--shelly-tint); }
+.pearl-root.$scope.pearl-shelly menubutton.filter-active > button image { color: var(--pearl-primary); }
+/* The source filter beside the search entry takes the entry's fill. */
+.pearl-root.$scope.pearl-shelly .linked.search-filter > dropdown:last-child > button, .pearl-root.$scope.pearl-shelly .linked.search-filter > menubutton:last-child > button { background: var(--pearl-low); }
+.pearl-root.$scope.pearl-shelly .linked.search-filter > dropdown:last-child > button:hover, .pearl-root.$scope.pearl-shelly .linked.search-filter > menubutton:last-child > button:hover { background: mix(var(--pearl-low), var(--pearl-text), 0.06); }
+.pearl-root.$scope.pearl-shelly popover > contents button { border-radius: var(--pearl-radius-field, 8px); background: transparent; border: none; padding: 4px 8px; min-height: 24px; }
+.pearl-root.$scope.pearl-shelly popover > contents button:hover { background: var(--shelly-tint); }
+
+/* Selection and focus. GTK's base sheet hardcodes its own blue on these nodes. */
+.pearl-root.$scope.pearl-shelly flowboxchild { padding: 3px; }
+.pearl-root.$scope.pearl-shelly gridview > child:selected .card { background: transparent; }
+.pearl-root.$scope.pearl-shelly * { outline-color: alpha(var(--pearl-primary), 0.7); }
+.pearl-root.$scope.pearl-shelly selection { background-color: alpha(var(--pearl-primary), 0.35); color: var(--pearl-text); }
+.pearl-root.$scope.pearl-shelly .view:selected, .pearl-root.$scope.pearl-shelly textview > text:selected { background-color: var(--pearl-primary-container); color: var(--pearl-on-container); }
+
+/* Updates and transactions. */
+.pearl-root.$scope.pearl-shelly .chip { border-radius: 999px; background: var(--shelly-tint); border: none; color: var(--pearl-secondary); padding: 4px 12px; min-height: 24px; }
+.pearl-root.$scope.pearl-shelly .chip:hover { box-shadow: inset 0 0 0 1px var(--shelly-ring-hover); }
+.pearl-root.$scope.pearl-shelly .chip:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); box-shadow: inset 0 0 0 1px var(--shelly-selected-ring); }
+.pearl-root.$scope.pearl-shelly .updates-card-title { padding: 16px 16px 4px; }
+.pearl-root.$scope.pearl-shelly .updates-card-sub, .pearl-root.$scope.pearl-shelly .action-bar-note, .pearl-root.$scope.pearl-shelly .overall-meta, .pearl-root.$scope.pearl-shelly .urow-sub, .pearl-root.$scope.pearl-shelly .urow-percent { color: var(--pearl-secondary); }
+.pearl-root.$scope.pearl-shelly .updates-card-sub { padding: 0 16px 8px; }
+.pearl-root.$scope.pearl-shelly .action-bar { padding: 12px 16px; }
+.pearl-root.$scope.pearl-shelly .overall-card { background: var(--pearl-container); border-radius: var(--pearl-radius-surface, 20px); padding: 16px; margin: 0 16px 12px; }
+.pearl-root.$scope.pearl-shelly .overall-title { font-size: 16px; }
+.pearl-root.$scope.pearl-shelly .overall-pct { font-size: 28px; letter-spacing: -0.5px; }
+.pearl-root.$scope.pearl-shelly .phase-chip { border-radius: 999px; background: var(--shelly-tint); color: var(--pearl-secondary); }
+.pearl-root.$scope.pearl-shelly .phase-chip.active { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.pearl-root.$scope.pearl-shelly .phase-chip.done { background: alpha(var(--pearl-ok), 0.15); color: var(--pearl-ok); }
+.pearl-root.$scope.pearl-shelly .phase-chip.err { background: var(--pearl-error-container); color: var(--pearl-error); }
+.pearl-root.$scope.pearl-shelly .overall-card progressbar trough, .pearl-root.$scope.pearl-shelly .overall-card progressbar progress { min-height: 8px; }
+.pearl-root.$scope.pearl-shelly .bar-thin trough, .pearl-root.$scope.pearl-shelly .bar-thin progress { min-height: 4px; }
+.pearl-root.$scope.pearl-shelly .overall-card.overall-ok progressbar progress { background: var(--pearl-ok); }
+.pearl-root.$scope.pearl-shelly .overall-card.overall-err progressbar progress { background: var(--pearl-error); }
+.pearl-root.$scope.pearl-shelly .overall-card.overall-warn progressbar progress { background: var(--pearl-warn); }
+.pearl-root.$scope.pearl-shelly .urow { padding: 8px 16px; }
+.pearl-root.$scope.pearl-shelly .urow:not(:last-child) { border-bottom: 1px solid var(--shelly-hairline); }
+.pearl-root.$scope.pearl-shelly .urow-icon { background: var(--shelly-accent-tint); color: var(--pearl-primary); border-radius: var(--pearl-radius-field, 8px); }
+
+@media (prefers-contrast: more) {
+  .pearl-root.$scope.pearl-shelly { --shelly-hairline: alpha(var(--pearl-text), 0.6); --shelly-ring: var(--pearl-text); --shelly-ring-hover: var(--pearl-text); }
+}

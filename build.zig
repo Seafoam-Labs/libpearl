@@ -177,6 +177,7 @@ pub fn build(b: *std.Build) void {
 
     // ---- Tier 1 data: installed stylesheet + icons override the bundle ----
     b.installFile("resources/style.css", "share/libpearl/1/style.css");
+    b.installFile("resources/layers/shelly.css", "share/libpearl/1/layers/shelly.css");
     const installed_version = version_files.add("version", b.fmt("{s}\n", .{version}));
     b.getInstallStep().dependOn(&b.addInstallFileWithDir(installed_version, .prefix, "share/libpearl/1/version").step);
     b.installDirectory(.{ .source_dir = b.path("resources/icons"), .install_dir = .prefix, .install_subdir = "share/libpearl/1/icons" });

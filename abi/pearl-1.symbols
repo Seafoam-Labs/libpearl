@@ -93,6 +93,7 @@ pearl_store_receipt
 pearl_store_remove
 pearl_store_rollback
 pearl_store_unpack
+pearl_style_add_layer
 pearl_style_apply
 pearl_style_css
 pearl_style_deinit

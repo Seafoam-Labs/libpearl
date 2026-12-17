@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/org/libpearl">
     <file>style.css</file>
+    <file>layers/shelly.css</file>
     <file>icons/scalable/actions/pearl-application-x-executable-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-document-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-applications-graphics-symbolic.svg</file>
