@@ -165,6 +165,10 @@ export fn pearl_style_add_layer(handle: *PearlStyle, layer: c_int) void {
     PearlStyle.cast(handle).addLayer(std.enums.fromInt(sm.Layer, layer) orelse return);
 }
 
+export fn pearl_style_set_widgets(handle: *PearlStyle, enabled: c_int) void {
+    PearlStyle.cast(handle).setWidgets(enabled != 0);
+}
+
 export fn pearl_style_set_palette(handle: *PearlStyle, new_scope: [*:0]const u8, palette: PearlPalette) void {
     PearlStyle.cast(handle).setPalette(std.mem.span(new_scope), toPalette(palette));
 }

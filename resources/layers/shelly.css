@@ -1,11 +1,13 @@
 /* Shelly's layout, on windows that `Style.addLayer(.shelly)` tags pearl-shelly.
-   Colors come from the palette roles. */
-.pearl-root.$scope.pearl-shelly { background: var(--pearl-surface); border-radius: var(--pearl-radius-surface, 20px); font-family: "Inter", "Cantarell", "Segoe UI", system-ui, sans-serif; font-size: 14px; --pearl-control-outline: var(--pearl-outline); --shelly-hairline: alpha(var(--pearl-text), 0.07); --shelly-hover: alpha(var(--pearl-text), 0.06); --shelly-tint: alpha(var(--pearl-text), 0.08); --shelly-ring: alpha(var(--pearl-text), 0.10); --shelly-ring-hover: alpha(var(--pearl-text), 0.16); --shelly-selected-ring: alpha(var(--pearl-on-container), 0.2); --shelly-accent-tint: alpha(var(--pearl-primary), 0.12); }
+   Colors come from the palette roles. Rules that restyle GTK's stock widgets
+   skip pearl-native windows, where the desktop's GTK theme draws them. */
+.pearl-root.$scope.pearl-shelly { background: var(--pearl-surface); border-radius: var(--pearl-radius-surface, 20px); --pearl-control-outline: var(--pearl-outline); --shelly-hairline: alpha(var(--pearl-text), 0.07); --shelly-hover: alpha(var(--pearl-text), 0.06); --shelly-tint: alpha(var(--pearl-text), 0.08); --shelly-ring: alpha(var(--pearl-text), 0.10); --shelly-ring-hover: alpha(var(--pearl-text), 0.16); --shelly-selected-ring: alpha(var(--pearl-on-container), 0.2); --shelly-accent-tint: alpha(var(--pearl-primary), 0.12); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) { font-family: "Inter", "Cantarell", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
 /* Compositor-framed, maximized and tiled windows are square. */
 .pearl-root.$scope.pearl-shelly:not(.csd), .pearl-root.$scope.pearl-shelly.maximized, .pearl-root.$scope.pearl-shelly.fullscreen, .pearl-root.$scope.pearl-shelly.tiled, .pearl-root.$scope.pearl-shelly.tiled-top, .pearl-root.$scope.pearl-shelly.tiled-bottom, .pearl-root.$scope.pearl-shelly.tiled-left, .pearl-root.$scope.pearl-shelly.tiled-right, .pearl-root.$scope.pearl-shelly.square-corners { border-radius: 0; }
 .pearl-root.$scope.pearl-shelly .cell-meta { color: var(--pearl-secondary); }
 .pearl-root.$scope.pearl-shelly .cell-meta { font-feature-settings: "tnum"; }
-.pearl-root.$scope.pearl-shelly link { color: var(--pearl-primary); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) link { color: var(--pearl-primary); }
 
 /* Window chrome. */
 .pearl-root.$scope.pearl-shelly headerbar { min-height: 48px; padding: 0 12px; border-bottom: 1px solid var(--shelly-hairline); box-shadow: none; }
@@ -90,23 +92,23 @@
 .pearl-root.$scope.pearl-shelly .settings-row-subtitle { color: var(--pearl-secondary); font-size: 12px; }
 .pearl-root.$scope.pearl-shelly .settings-row-icon { min-width: 32px; min-height: 32px; border-radius: var(--pearl-radius-field, 8px); background: alpha(var(--pearl-primary), 0.14); color: var(--pearl-primary); }
 
-/* Controls libpearl draws, in Shelly's sizes. */
-.pearl-root.$scope.pearl-shelly stackswitcher button:checked { border-color: var(--shelly-selected-ring); }
-.pearl-root.$scope.pearl-shelly menubutton.options-menu > button { min-width: 20px; padding: 0 4px; background: transparent; border-color: transparent; box-shadow: none; }
-.pearl-root.$scope.pearl-shelly menubutton.options-menu > button:hover, .pearl-root.$scope.pearl-shelly menubutton.options-menu > button:checked { background: var(--shelly-tint); }
-.pearl-root.$scope.pearl-shelly menubutton.filter-active > button image { color: var(--pearl-primary); }
+/* Controls libpearl draws, in Shelly's sizes; the GTK theme keeps its own. */
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) stackswitcher button:checked { border-color: var(--shelly-selected-ring); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) menubutton.options-menu > button { min-width: 20px; padding: 0 4px; background: transparent; border-color: transparent; box-shadow: none; }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) menubutton.options-menu > button:hover, .pearl-root.$scope.pearl-shelly:not(.pearl-native) menubutton.options-menu > button:checked { background: var(--shelly-tint); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) menubutton.filter-active > button image { color: var(--pearl-primary); }
 /* The source filter beside the search entry takes the entry's fill. */
-.pearl-root.$scope.pearl-shelly .linked.search-filter > dropdown:last-child > button, .pearl-root.$scope.pearl-shelly .linked.search-filter > menubutton:last-child > button { background: var(--pearl-low); }
-.pearl-root.$scope.pearl-shelly .linked.search-filter > dropdown:last-child > button:hover, .pearl-root.$scope.pearl-shelly .linked.search-filter > menubutton:last-child > button:hover { background: mix(var(--pearl-low), var(--pearl-text), 0.06); }
-.pearl-root.$scope.pearl-shelly popover > contents button { border-radius: var(--pearl-radius-field, 8px); background: transparent; border: none; padding: 4px 8px; min-height: 24px; }
-.pearl-root.$scope.pearl-shelly popover > contents button:hover { background: var(--shelly-tint); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) .linked.search-filter > dropdown:last-child > button, .pearl-root.$scope.pearl-shelly:not(.pearl-native) .linked.search-filter > menubutton:last-child > button { background: var(--pearl-low); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) .linked.search-filter > dropdown:last-child > button:hover, .pearl-root.$scope.pearl-shelly:not(.pearl-native) .linked.search-filter > menubutton:last-child > button:hover { background: mix(var(--pearl-low), var(--pearl-text), 0.06); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) popover > contents button { border-radius: var(--pearl-radius-field, 8px); background: transparent; border: none; padding: 4px 8px; min-height: 24px; }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) popover > contents button:hover { background: var(--shelly-tint); }
 
 /* Selection and focus. GTK's base sheet hardcodes its own blue on these nodes. */
 .pearl-root.$scope.pearl-shelly flowboxchild { padding: 3px; }
 .pearl-root.$scope.pearl-shelly gridview > child:selected .card { background: transparent; }
-.pearl-root.$scope.pearl-shelly * { outline-color: alpha(var(--pearl-primary), 0.7); }
-.pearl-root.$scope.pearl-shelly selection { background-color: alpha(var(--pearl-primary), 0.35); color: var(--pearl-text); }
-.pearl-root.$scope.pearl-shelly .view:selected, .pearl-root.$scope.pearl-shelly textview > text:selected { background-color: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) * { outline-color: alpha(var(--pearl-primary), 0.7); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) selection { background-color: alpha(var(--pearl-primary), 0.35); color: var(--pearl-text); }
+.pearl-root.$scope.pearl-shelly:not(.pearl-native) .view:selected, .pearl-root.$scope.pearl-shelly:not(.pearl-native) textview > text:selected { background-color: var(--pearl-primary-container); color: var(--pearl-on-container); }
 
 /* Updates and transactions. */
 .pearl-root.$scope.pearl-shelly .chip { border-radius: 999px; background: var(--shelly-tint); border: none; color: var(--pearl-secondary); padding: 4px 12px; min-height: 24px; }

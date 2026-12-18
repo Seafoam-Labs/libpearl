@@ -91,6 +91,12 @@ rule is scoped to it, so other windows never match. Layers read the palette
 roles; the Shelly layer also reads `--pearl-success` and `--pearl-warning`
 from the app.
 
+`style.setWidgets(false)` hands GTK's stock widgets back to the desktop's GTK
+theme, for an app mode that follows it. The component sheet unloads except for
+the status colors layers read; the palette variables and layers stay. Applied
+windows carry `pearl-native`, and layer rules that restyle stock widgets
+(fonts, links, selection, focus rings, popover and menu buttons) skip it.
+
 ## Build
 
 ```sh

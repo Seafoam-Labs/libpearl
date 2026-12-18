@@ -20,6 +20,11 @@ pub const component_priority: c_uint = gtk.STYLE_PROVIDER_PRIORITY_USER + 1;
 pub const layer_priority: c_uint = component_priority + 2;
 pub const Layer = @import("resources.zig").Layer;
 const applied_key = "pearl-style-applied";
+/// Marks windows whose stock widgets the desktop's GTK theme draws.
+pub const native_class = "pearl-native";
+/// The status colors layers read, which `style.css` defines on the root.
+/// With libpearl's widgets off they are all the component provider loads.
+pub const native_tokens = ".pearl-root.$scope { --pearl-ok: var(--pearl-success, mix(#2ec27e, var(--pearl-text), 0.3)); --pearl-warn: var(--pearl-warning, mix(#e5a50a, var(--pearl-text), 0.3)); --pearl-ok-container: mix(var(--pearl-ok), var(--pearl-surface), 0.82); --pearl-warn-container: mix(var(--pearl-warn), var(--pearl-surface), 0.82); }\n";
 
 /// Apply the root scope plus surface classes to a widget. Centralizes the
 /// `pearl-root` convention shared by every Pearl surface; the component
@@ -35,6 +40,7 @@ pub const Style = struct {
     vars: *gtk.CssProvider,
     layers: *gtk.CssProvider,
     enabled: std.EnumSet(Layer) = .empty,
+    widgets: bool = true,
     scope: [:0]const u8 = "pearl-dark",
     palette: theme.Palette = theme.dark,
     owned: ?std.heap.ArenaAllocator = null,
@@ -77,7 +83,7 @@ pub const Style = struct {
     }
 
     fn reload(self: *Style, vars: []const u8) void {
-        const raw = @import("resources.zig").styleCss();
+        const raw = if (self.widgets) @import("resources.zig").styleCss() else native_tokens;
         const sheet = theme.scopedRules(a, raw, self.scope) catch return;
         defer a.free(sheet);
         self.loadVars(vars);
@@ -114,10 +120,24 @@ pub const Style = struct {
         self.vars.loadFromString(z);
     }
 
+    /// Whether libpearl draws GTK's stock widgets. Off, the desktop's GTK
+    /// theme draws them; palette variables and layers stay, and applied
+    /// windows carry `pearl-native` so layers can leave stock widgets alone.
+    pub fn setWidgets(self: *Style, enabled: bool) void {
+        if (self.widgets == enabled) return;
+        self.widgets = enabled;
+        var windows = Toplevels.init(self);
+        while (windows.next()) |widget| {
+            if (enabled) widget.removeCssClass(native_class) else widget.addCssClass(native_class);
+        }
+        self.refresh();
+    }
+
     /// Tag a toplevel with the root scope so component selectors match.
     pub fn apply(self: *Style, widget: *gtk.Widget) void {
         widget.addCssClass("pearl-root");
         widget.addCssClass(self.scope);
+        if (!self.widgets) widget.addCssClass(native_class);
         var it = self.enabled.iterator();
         while (it.next()) |layer| widget.addCssClass(layerClass(layer));
         widget.as(gobject.Object).setData(applied_key, self);
@@ -128,6 +148,7 @@ pub const Style = struct {
         if (widget.as(gobject.Object).getData(applied_key) != @as(?*anyopaque, self)) return;
         widget.removeCssClass("pearl-root");
         widget.removeCssClass(self.scope);
+        widget.removeCssClass(native_class);
         var it = self.enabled.iterator();
         while (it.next()) |layer| widget.removeCssClass(layerClass(layer));
         widget.as(gobject.Object).setData(applied_key, null);
@@ -223,6 +244,20 @@ fn own(allocator: std.mem.Allocator, scope_name: [:0]const u8, palette: theme.Pa
     var copy = palette;
     inline for (@typeInfo(theme.Palette).@"struct".field_names) |field| @field(copy, field) = try allocator.dupe(u8, @field(palette, field));
     return .{ .scope = try allocator.dupeSentinel(u8, scope_name, 0), .palette = copy };
+}
+
+test "the native status tokens match the component sheet's" {
+    const css = @import("resources.zig").styleCss();
+    const first = css[0 .. std.mem.indexOfScalar(u8, css, '\n') orelse css.len];
+    var decls = std.mem.splitScalar(u8, native_tokens[std.mem.indexOfScalar(u8, native_tokens, '{').? + 1 .. std.mem.lastIndexOfScalar(u8, native_tokens, '}').?], ';');
+    var count: usize = 0;
+    while (decls.next()) |decl| {
+        const trimmed = std.mem.trim(u8, decl, " ");
+        if (trimmed.len == 0) continue;
+        try std.testing.expect(std.mem.indexOf(u8, first, trimmed) != null);
+        count += 1;
+    }
+    try std.testing.expectEqual(@as(usize, 4), count);
 }
 
 test "setPalette copies its scope and palette" {
