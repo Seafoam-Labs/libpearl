@@ -93,6 +93,7 @@ pearl_store_receipt
 pearl_store_remove
 pearl_store_rollback
 pearl_store_unpack
+pearl_style_add_layer
 pearl_style_apply
 pearl_style_css
 pearl_style_deinit
@@ -101,6 +102,7 @@ pearl_style_provider
 pearl_style_refresh
 pearl_style_remove
 pearl_style_set_palette
+pearl_style_set_widgets
 pearl_tag_expander_arrow
 pearl_themes_dispatch
 pearl_tile

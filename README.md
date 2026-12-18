@@ -70,12 +70,32 @@ on its root widget; each falls back to the default shown:
 
 | property | default | used by |
 | --- | --- | --- |
-| `--pearl-radius-control` | `999px` | buttons, entries, linked groups |
-| `--pearl-button-padding` | `9px 16px` | buttons |
-| `--pearl-button-min-height` | `20px` | buttons |
-| `--pearl-entry-padding` | `10px 14px` | entries |
+| `--pearl-radius-small` | `4px` | checks, badges, inner details |
+| `--pearl-radius-field` | `8px` | entries, spin buttons, rows, menu items |
+| `--pearl-radius-control` | `12px` | buttons, tabs, linked groups |
+| `--pearl-radius-surface` | `20px` | cards, popovers, lists, panels |
+| `--pearl-success`, `--pearl-warning` | green and amber toward the text color | success and warning labels, entries, buttons, level bars |
+| `--pearl-button-padding` | `6px 12px` | buttons |
+| `--pearl-button-min-height` | `18px` | buttons |
+| `--pearl-entry-padding` | `0 10px` | entries |
+| `--pearl-entry-min-height` | `30px` | entries |
 | `--pearl-control-outline` | `transparent` | button borders |
-| `--pearl-checked-bg`, `--pearl-checked-fg` | primary, on-primary | checked buttons |
+| `--pearl-checked-bg`, `--pearl-checked-fg` | primary-container, on-container | checked and toggled buttons |
+
+## Layers
+
+`style.addLayer(.shelly)` adds an app's layout sheet over the components, in
+its own provider at USER + 3 so it also sits above an app sheet at USER + 2.
+`apply` tags windows with the layer's class (`pearl-shelly`) and every layer
+rule is scoped to it, so other windows never match. Layers read the palette
+roles; the Shelly layer also reads `--pearl-success` and `--pearl-warning`
+from the app.
+
+`style.setWidgets(false)` hands GTK's stock widgets back to the desktop's GTK
+theme, for an app mode that follows it. The component sheet unloads except for
+the status colors layers read; the palette variables and layers stay. Applied
+windows carry `pearl-native`, and layer rules that restyle stock widgets
+(fonts, links, selection, focus rings, popover and menu buttons) skip it.
 
 ## Build
 

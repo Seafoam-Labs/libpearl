@@ -45,6 +45,14 @@ pub const light: Palette = .{
     .error_color = "#8c1d18",
     .error_container = "#f9dedc",
 };
+/// Opt-in sheets an app adds over the components, such as one app's layout.
+pub const Layer = enum(c_int) {
+    shelly,
+
+    pub fn class(comptime layer: Layer) [:0]const u8 {
+        return "pearl-" ++ @tagName(layer);
+    }
+};
 pub const spacing = [_]u8{ 2, 4, 8, 12, 16, 24 };
 pub const radius = 12;
 pub const motion_ms = 150;

@@ -25,6 +25,9 @@ pub fn dataDir() [:0]const u8 {
 }
 
 var css_cache: ?[]const u8 = null;
+var layer_cache: std.EnumArray(Layer, ?[]const u8) = .initFill(null);
+
+pub const Layer = @import("libpearl_pure").theme.Layer;
 
 extern fn g_file_get_contents(filename: [*:0]const u8, contents: *?[*]u8, length: *usize, err: ?*anyopaque) c_int;
 extern fn g_free(mem: ?*anyopaque) void;
@@ -61,27 +64,36 @@ fn installedCurrent(alloc: std.mem.Allocator) bool {
 /// lifetime; callers do not free.
 pub fn styleCss() []const u8 {
     if (css_cache) |bytes| return bytes;
+    css_cache = sheet("style.css");
+    return css_cache.?;
+}
+
+/// A layer's stylesheet, chosen and cached like `styleCss`.
+pub fn layerCss(layer: Layer) []const u8 {
+    if (layer_cache.get(layer)) |bytes| return bytes;
+    const bytes = switch (layer) {
+        inline else => |l| sheet("layers/" ++ @tagName(l) ++ ".css"),
+    };
+    layer_cache.set(layer, bytes);
+    return bytes;
+}
+
+fn sheet(comptime name: []const u8) []const u8 {
     const alloc = std.heap.c_allocator;
     if (installedCurrent(alloc)) {
-        if (readData(alloc, "style.css")) |bytes| {
-            css_cache = bytes;
-            return bytes;
-        }
+        if (readData(alloc, name)) |bytes| return bytes;
     }
     const raw = @embedFile("libpearl_resources");
-    // The bundle stores the stylesheet at /org/libpearl/style.css; extract it
-    // once via GIO so the embedded fallback matches the resource path.
+    // Extracted once via GIO so the embedded fallback matches the resource path.
     const bytes = glib.Bytes.newStatic(raw.ptr, raw.len);
     defer bytes.unref();
     const resource = gio.Resource.newFromData(bytes, null) orelse return "";
     defer resource.unref();
-    const data = resource.lookupData("/org/libpearl/style.css", .{}, null) orelse return "";
+    const data = resource.lookupData("/org/libpearl/" ++ name, .{}, null) orelse return "";
     defer data.unref();
     var n: usize = 0;
     const ptr = data.getData(&n).?;
-    const copy = alloc.dupe(u8, ptr[0..n]) catch return "";
-    css_cache = copy;
-    return copy;
+    return alloc.dupe(u8, ptr[0..n]) catch "";
 }
 
 /// Register the library GResource bundle (component stylesheet and icon set)
@@ -105,4 +117,55 @@ test "installed stylesheet must be a same-or-later patch of the build" {
     try std.testing.expect(!newEnough("0.1.1", "0.1.2"));
     try std.testing.expect(!newEnough("0.1.2-nightly", "0.1.2"));
     try std.testing.expect(!newEnough("", "0.1.2"));
+}
+
+test "layer rules only match windows that carry the layer's class" {
+    inline for (@typeInfo(Layer).@"enum".field_names) |name| {
+        const layer = @field(Layer, name);
+        const prefix = ".pearl-root.$scope." ++ comptime layer.class();
+        const css = layerCss(layer);
+        try std.testing.expect(css.len > 0);
+        var text: std.ArrayList(u8) = .empty;
+        defer text.deinit(std.testing.allocator);
+        var rest = css;
+        while (std.mem.indexOf(u8, rest, "/*")) |open| {
+            try text.appendSlice(std.testing.allocator, rest[0..open]);
+            const close = std.mem.indexOfPos(u8, rest, open + 2, "*/") orelse return error.UnclosedComment;
+            rest = rest[close + 2 ..];
+        }
+        try text.appendSlice(std.testing.allocator, rest);
+        var start: usize = 0;
+        var depth: usize = 0;
+        var rules: usize = 0;
+        for (text.items, 0..) |c, i| switch (c) {
+            '{' => {
+                const prelude = std.mem.trim(u8, text.items[start..i], " \t\r\n");
+                if (depth == 0 or !std.mem.startsWith(u8, prelude, "@")) {
+                    if (!std.mem.startsWith(u8, prelude, "@media")) {
+                        var selectors = std.mem.splitScalar(u8, prelude, ',');
+                        while (selectors.next()) |selector| {
+                            const trimmed = std.mem.trim(u8, selector, " \t\r\n");
+                            if (!std.mem.startsWith(u8, trimmed, prefix)) {
+                                std.debug.print("unscoped selector: {s}\n", .{trimmed});
+                                return error.UnscopedSelector;
+                            }
+                        }
+                        rules += 1;
+                    }
+                }
+                depth += 1;
+                start = i + 1;
+            },
+            '}' => {
+                depth -= 1;
+                start = i + 1;
+            },
+            ';' => if (depth <= 1) {
+                start = i + 1;
+            },
+            else => {},
+        };
+        try std.testing.expectEqual(@as(usize, 0), depth);
+        try std.testing.expect(rules > 0);
+    }
 }

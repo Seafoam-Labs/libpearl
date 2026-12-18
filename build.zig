@@ -177,6 +177,7 @@ pub fn build(b: *std.Build) void {
 
     // ---- Tier 1 data: installed stylesheet + icons override the bundle ----
     b.installFile("resources/style.css", "share/libpearl/1/style.css");
+    b.installFile("resources/layers/shelly.css", "share/libpearl/1/layers/shelly.css");
     const installed_version = version_files.add("version", b.fmt("{s}\n", .{version}));
     b.getInstallStep().dependOn(&b.addInstallFileWithDir(installed_version, .prefix, "share/libpearl/1/version").step);
     b.installDirectory(.{ .source_dir = b.path("resources/icons"), .install_dir = .prefix, .install_subdir = "share/libpearl/1/icons" });
@@ -184,6 +185,7 @@ pub fn build(b: *std.Build) void {
     // ---- standalone demo ----
     const demo_module = b.addModule("libpearl_demo", .{ .root_source_file = b.path("src/demo.zig"), .target = target, .optimize = optimize, .link_libc = true });
     demo_module.addImport("pearl", facade);
+    demo_module.addAnonymousImport("demo_widgets", .{ .root_source_file = b.path("resources/demo-widgets.ui") });
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name| demo_module.addImport(name, bindings.module(name));
     demo_module.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
     const demo = b.addExecutable(.{ .name = "libpearl-demo", .root_module = demo_module });
