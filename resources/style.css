@@ -514,3 +514,26 @@
 .pearl-root.$scope switch slider, .pearl-root.$scope scale slider { box-shadow: 0 1px 3px alpha(black, 0.3); }
 .pearl-root.$scope progressbar > trough > progress { background-image: linear-gradient(to right, mix(var(--pearl-primary), var(--pearl-surface), 0.25), alpha(white, 0)); }
 .pearl-root.$scope check:checked, .pearl-root.$scope radio:checked, .pearl-root.$scope check:indeterminate { box-shadow: 0 1px 2px alpha(black, 0.2); }
+
+/* Onscreen keyboard tray: stock buttons in shell sizes; latched modifiers use
+   the checked roles, Enter the primary role. Geometry only — colors are roles. */
+.pearl-root.$scope.pearl-shell .osk-panel { padding: 10px; }
+.pearl-root.$scope.pearl-shell .osk-head { padding: 0 2px 8px; }
+.pearl-root.$scope.pearl-shell button.osk-layout { border-radius: 999px; padding: 5px 13px; min-height: 26px; border: none; box-shadow: none; background: var(--pearl-high); color: var(--pearl-text); font-size: 12px; }
+.pearl-root.$scope.pearl-shell button.osk-layout:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
+.pearl-root.$scope.pearl-shell button.osk-key { min-height: 52px; min-width: 0; padding: 0 4px; margin: 0; border: none; box-shadow: none; border-radius: var(--pearl-radius-control, 12px); background: var(--pearl-high); color: var(--pearl-text); font-size: 1.28em; font-weight: 450; }
+.pearl-root.$scope.pearl-shell button.osk-key:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
+.pearl-root.$scope.pearl-shell button.osk-key:active { background: mix(var(--pearl-high), var(--pearl-primary), 0.20); }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-fn { background: var(--pearl-low); color: var(--pearl-secondary); font-size: 1em; }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-fn:hover { background: mix(var(--pearl-low), var(--pearl-primary), 0.12); }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-enter { background: var(--pearl-primary); color: var(--pearl-on-primary); }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-enter:hover { background: mix(var(--pearl-primary), var(--pearl-text), 0.12); }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-space { color: var(--pearl-secondary); font-size: 0.79em; letter-spacing: 2px; }
+.pearl-root.$scope.pearl-shell button.osk-key.osk-mod:checked { background: var(--pearl-checked-bg, var(--pearl-primary-container)); color: var(--pearl-checked-fg, var(--pearl-on-container)); }
+.pearl-root.$scope.pearl-shell .osk-compact button.osk-key { min-height: 40px; font-size: 1.07em; }
+.pearl-root.$scope.pearl-shell .osk-compact button.osk-key.osk-fn { font-size: 0.86em; }
+.pearl-root.$scope.pearl-shell .osk-compact button.osk-key.osk-space { font-size: 0.72em; }
+.pearl-root.$scope.pearl-shell .osk-cats { padding: 0 2px 2px; }
+.pearl-root.$scope.pearl-shell .osk-accent { background: var(--pearl-container); border-radius: 14px; padding: 6px; box-shadow: 0 12px 34px alpha(black, 0.4); }
+.pearl-root.$scope.pearl-shell .osk-accent button { min-width: 40px; min-height: 44px; padding: 0 6px; border: none; box-shadow: none; border-radius: 10px; background: var(--pearl-high); color: var(--pearl-text); font-size: 1.28em; }
+.pearl-root.$scope.pearl-shell .osk-accent button.osk-accent-hover { background: var(--pearl-primary-container); color: var(--pearl-on-container); }

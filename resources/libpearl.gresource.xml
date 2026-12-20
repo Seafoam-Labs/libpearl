@@ -34,6 +34,10 @@
     <file>icons/scalable/actions/pearl-view-grid-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-window-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-keyboard-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-keyboard-shift-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-keyboard-backspace-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-keyboard-enter-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-keyboard-hide-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-shortcuts-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-window-switcher-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-battery-symbolic.svg</file>

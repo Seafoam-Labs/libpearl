@@ -1,5 +1,62 @@
 # libpearl release notes
 
+## ✨ v0.1.4: Onscreen keyboard building blocks
+
+libpearl 0.1.4 adds the pieces the shell's onscreen keyboard is drawn from, with no API or ABI change: four new symbolic icons and a shell-scoped stylesheet for the keyboard tray. Existing apps keep working unchanged, and a 0.1.3 install no longer shadows this build's bundled sheet.
+
+### ⌨️ Keyboard symbolics
+
+- **Shift, Backspace, Enter and Hide keyboard.** `pearl-keyboard-shift-symbolic`, `pearl-keyboard-backspace-symbolic`, `pearl-keyboard-enter-symbolic` and `pearl-keyboard-hide-symbolic` join the bundle under `/org/libpearl/icons`, drawn in the established 24-unit filled-outline style so recoloring follows the palette and checked states.
+- **Additive resources.** The four files register in `libpearl.gresource.xml`; no existing icon changes.
+
+### 🎨 Shell-scoped tray stylesheet
+
+- **Key roles, no new palette.** `resources/style.css` gains `.pearl-root.pearl-shell .osk-*` rules: letters as `high` buttons, functions as `low`, Enter as `primary`, latched modifiers with the checked roles, space and accent popups in the same vocabulary. Light/dark and wallpaper palettes apply through the roles as usual.
+- **Sizes that follow the user.** Key fonts are `em`-relative and key heights are `min-height`, so the shell font-size preference and compact density scale the tray without overriding component rules.
+- **Unchanged ABI.** No symbols were added, removed or changed; `pearl-1.symbols` stays at 110 entries.
+
+## ✨ v0.1.3: Layout layers, tunable controls and a stylesheet that stays in step
+
+libpearl 0.1.3 grows the styling API without breaking it: apps can opt into a layout layer, hand stock widgets back to the desktop theme, and tune control shape and colors with variables. The theme engine accepts `var()` references in palettes, and the installed stylesheet is now version-checked so an old sheet can never dress a newer library.
+
+### 🧱 Layers, native mode and taking a window back
+
+- **Opt-in layout layer.** `style.addLayer(.shelly)` adds Shelly's layout sheet above the components in its own provider (USER + 3). Every rule is scoped to the `pearl-shelly` class, so other windows never match.
+- **Follow the desktop theme.** `style.setWidgets(false)` unloads the component sheet and lets the desktop's GTK theme draw stock widgets; palette variables and layers stay. Applied windows carry `pearl-native`, and layer rules that restyle stock widgets skip it.
+- **Unstyle a window.** `style.remove(widget)` takes a window back out of the style.
+- **Additive ABI.** `pearl_style_add_layer`, `pearl_style_remove` and `pearl_style_set_widgets` join `pearl-1.symbols`; existing apps keep working unchanged.
+
+### 🎛️ Controls you can tune
+
+- **One radius and spacing scale.** `--pearl-radius-small/field/control/surface` plus button and entry padding and min-height variables cover checks, entries, buttons, tabs, cards, popovers and lists.
+- **Checked and status colors.** `--pearl-checked-bg` and `--pearl-checked-fg` tune checked and toggled buttons; `--pearl-success` and `--pearl-warning` feed labels, entries, buttons and level bars. Disabled primary buttons keep a primary tint.
+- **Standard GTK classes covered.** GTK's standard button classes and linked groups follow the theme, and the wide paned handle keeps its theme size.
+
+### 🎨 Theme engine hardening
+
+- **`var()` palette values.** Palettes can reference other roles with `var()`.
+- **CSS-safe input only.** Palette values and scope names that are not CSS-safe are rejected, and theme ids that collide with store state files are refused.
+- **Cleaner state.** Removing a theme drops its previous version, and dispatch error codes are kept apart from success.
+
+### 🧩 Stylesheet loading
+
+- **Components above `gtk.css`.** Library components (801) and per-widget overrides (802) now sit above the user's `gtk.css` (800), so a desktop sheet cannot restyle them.
+- **Version-checked installed sheet.** The installed stylesheet is used only when it comes from the same minor release and is at least the build's patch; the raw resource bundle fallback is gone.
+- **Cheaper refreshes.** A palette update reloads only the palette block when the scope stays, and the style follows the desktop's high-contrast preference. Bundled icons are registered in `Style.init`.
+
+### 🌐 i18n, text and accessibility
+
+- **Catalog fixes.** Override lists are split with room kept for the English fallback, lowercase charsets are accepted, and plural expressions end at the semicolon.
+- **URL parsing.** `safe_text` ends URL userinfo at the last `@` before the next URL.
+- **Form rows.** Row controls are linked to their description for assistive technologies.
+
+### ⚙️ Build and demo
+
+- **Fresh bundles.** The resource bundle rebuilds when its files change; `libpearl_pure` links libc for its `getenv` and its tests run in CI.
+- **Widget gallery.** The demo app gains a gallery page showcasing the styled controls.
+
+[Source on GitHub](https://github.com/Seafoam-Labs/libpearl) · [How Pearl consumes libpearl](https://github.com/Seafoam-Labs/pearl/blob/main/docs/LIBPEARL.md)
+
 ## 🩹 v0.1.2: Safer theme profiles and a fix for older CPUs
 
 libpearl 0.1.2 is a maintenance release focused on safety and compatibility. Theme profiles that can run commands now need your explicit selection instead of being picked silently by a theme's defaults, palette contrast behaves more predictably, and the shared core no longer faults on CPUs without SHA instructions, even when it was built on a machine that has them.
