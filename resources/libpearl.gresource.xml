@@ -89,5 +89,13 @@
     <file>icons/scalable/actions/pearl-link-repository-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-link-chat-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-link-heart-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-document-open-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-list-add-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-list-drag-handle-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-playing-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-playlist-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-subtitles-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-view-fullscreen-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-view-restore-symbolic.svg</file>
   </gresource>
 </gresources>
