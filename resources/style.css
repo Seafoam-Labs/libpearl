@@ -40,7 +40,9 @@
 .pearl-root.$scope flowboxchild { padding: 0; background: transparent; }
 .pearl-root.$scope entry, .pearl-root.$scope searchentry { background: var(--pearl-low); color: var(--pearl-text); border: 1px solid var(--pearl-outline); border-radius: var(--pearl-radius-field, 8px); padding: var(--pearl-entry-padding, 0 10px); min-height: var(--pearl-entry-min-height, 30px); box-shadow: none; min-width: 0; }
 .pearl-root.$scope entry selection, .pearl-root.$scope searchentry selection { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
-.pearl-root.$scope button:focus-visible, .pearl-root.$scope switch:focus-visible, .pearl-root.$scope scale:focus-visible, .pearl-root.$scope row:focus-visible { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
+.pearl-root.$scope button:focus-visible, .pearl-root.$scope switch:focus-visible, .pearl-root.$scope row:focus:focus-visible { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
+/* On the trough, where GTK's theme draws its own. The offset leaves room for the handle. */
+.pearl-root.$scope scale:focus-visible > trough { outline: 2px solid var(--pearl-primary); outline-offset: 10px; }
 .pearl-root.$scope entry:focus-within, .pearl-root.$scope searchentry:focus-within { outline: none; border-color: var(--pearl-primary); box-shadow: 0 0 0 3px alpha(var(--pearl-primary), 0.25); }
 .pearl-root.$scope switch { background: var(--pearl-high); border: 1px solid var(--pearl-outline); border-radius: 999px; min-width: 46px; min-height: 26px; }
 .pearl-root.$scope switch:checked { background: var(--pearl-primary); border-color: var(--pearl-primary); }
@@ -397,7 +399,7 @@
   .pearl-root.$scope { --pearl-secondary: var(--pearl-text); --pearl-outline: var(--pearl-text); }
   .pearl-root.$scope button, .pearl-root.$scope .pearl-card { border-color: var(--pearl-outline); }
   .pearl-root.$scope button:disabled { border-color: var(--pearl-outline); border-style: dashed; }
-  .pearl-root.$scope button:focus-visible, .pearl-root.$scope switch:focus-visible, .pearl-root.$scope scale:focus-visible, .pearl-root.$scope row:focus-visible, .pearl-root.$scope entry:focus-within, .pearl-root.$scope searchentry:focus-within { outline: 3px solid var(--pearl-text); }
+  .pearl-root.$scope button:focus-visible, .pearl-root.$scope switch:focus-visible, .pearl-root.$scope scale:focus-visible > trough, .pearl-root.$scope row:focus:focus-visible, .pearl-root.$scope entry:focus-within, .pearl-root.$scope searchentry:focus-within { outline: 3px solid var(--pearl-text); }
 }
 
 /* Standard GTK widgets: colors, borders and corners only on nodes apps lay out themselves
@@ -454,7 +456,8 @@
 .pearl-root.$scope list > row:hover { background: alpha(var(--pearl-outline), 0.08); }
 .pearl-root.$scope list > row:selected, .pearl-root.$scope columnview > listview > row:selected, .pearl-root.$scope gridview > child:selected, .pearl-root.$scope flowboxchild:selected { background: alpha(var(--pearl-primary-container), 0.6); color: var(--pearl-on-container); }
 .pearl-root.$scope gridview > child:selected, .pearl-root.$scope flowboxchild:selected { border-radius: var(--pearl-radius-control, 12px); }
-.pearl-root.$scope gridview > child:focus-visible, .pearl-root.$scope flowboxchild:focus-visible, .pearl-root.$scope columnview > listview > row:focus-visible { outline: 2px solid var(--pearl-primary); outline-offset: -3px; border-radius: var(--pearl-radius-control, 12px); }
+/* GTK sets :focus-visible on every parent of the focused widget, :focus only on the widget itself. */
+.pearl-root.$scope gridview > child:focus:focus-visible, .pearl-root.$scope flowboxchild:focus:focus-visible, .pearl-root.$scope columnview > listview > row:focus:focus-visible { outline: 2px solid var(--pearl-primary); outline-offset: -3px; border-radius: var(--pearl-radius-control, 12px); }
 .pearl-root.$scope list > row:selected:hover, .pearl-root.$scope columnview > listview > row:selected:hover, .pearl-root.$scope gridview > child:selected:hover, .pearl-root.$scope flowboxchild:selected:hover { background: alpha(var(--pearl-primary-container), 0.8); }
 .pearl-root.$scope list > row:disabled { color: var(--pearl-secondary); }
 .pearl-root.$scope .boxed-list { background: var(--pearl-container); border: 1px solid alpha(var(--pearl-outline), 0.18); border-radius: var(--pearl-radius-surface, 20px); }
