@@ -229,7 +229,8 @@ pub fn formLine(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8,
     box.as(gtk.Widget).addCssClass("settings-form-row");
     const heading = column(2);
     heading.as(gtk.Widget).setValign(.center);
-    heading.append(label(title, "settings-row-title").as(gtk.Widget));
+    const heading_label = label(title, "settings-row-title");
+    heading.append(heading_label.as(gtk.Widget));
     const detail = label(description orelse "", "pearl-secondary");
     detail.as(gtk.Widget).addCssClass("settings-row-description");
     detail.setWrap(1);
@@ -241,6 +242,10 @@ pub fn formLine(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8,
     control.setHalign(.end);
     control.setValign(.center);
     name(control, title);
+    // GtkDropDown has its own labelled-by relation to its selected-item label,
+    // which would otherwise override `label` and name the combo after its value.
+    if (control.as(gtk.Accessible).getAccessibleRole() == .combo_box)
+        control.as(gtk.Accessible).updateRelation(.labelled_by, heading_label.as(gtk.Accessible), @as(?*anyopaque, null), @as(c_int, -1));
     // A relation rather than a copied string, so `describeRow` updates reach it too.
     control.as(gtk.Accessible).updateRelation(.described_by, detail.as(gtk.Accessible), @as(?*anyopaque, null), @as(c_int, -1));
     box.insert(control, -1);
