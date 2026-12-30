@@ -61,8 +61,8 @@
 .pearl-root.$scope popover listview row { padding: 4px 8px; min-height: 24px; }
 /* Slim pill rail with an accent thumb; idle overlay bars keep the rail instead of a hairline. */
 .pearl-root.$scope scrollbar { background: none; border: 0; box-shadow: none; }
-.pearl-root.$scope scrollbar trough { background: alpha(var(--pearl-text), 0.08); border: 0; border-radius: 999px; min-width: 10px; min-height: 10px; margin: 2px; }
-.pearl-root.$scope scrollbar slider { background: alpha(var(--pearl-primary), 0.45); border: 0; border-radius: 999px; min-width: 6px; min-height: 6px; margin: 2px; }
+.pearl-root.$scope scrollbar trough { background: alpha(var(--pearl-text), 0.08); border: 0; outline: none; border-radius: 999px; min-width: 10px; min-height: 10px; margin: 2px; }
+.pearl-root.$scope scrollbar slider { background: alpha(var(--pearl-primary), 0.45); border: 0; outline: none; border-radius: 999px; min-width: 6px; min-height: 6px; margin: 2px; }
 .pearl-root.$scope scrollbar slider:hover { background: alpha(var(--pearl-primary), 0.7); }
 .pearl-root.$scope scrollbar slider:active { background: alpha(var(--pearl-primary), 0.85); }
 .pearl-root.$scope scrollbar.overlay-indicator:not(.dragging):not(.hovering) trough { background: alpha(var(--pearl-text), 0.06); }
