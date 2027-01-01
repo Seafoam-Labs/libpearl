@@ -11,6 +11,9 @@
 
 /* Window chrome. */
 .pearl-root.$scope.pearl-shelly headerbar { min-height: 48px; padding: 0 12px; border-bottom: 1px solid var(--shelly-hairline); box-shadow: none; }
+/* Extend the close target through the header bar's inset without moving its icon. */
+.pearl-root.$scope.pearl-shelly.maximized:not(.pearl-native) .shelly-headerbar windowcontrols.end:dir(ltr) > button.close:last-child { margin-right: -12px; padding-right: 12px; }
+.pearl-root.$scope.pearl-shelly.maximized:not(.pearl-native) .shelly-headerbar windowcontrols.end:dir(rtl) > button.close:last-child { margin-left: -12px; padding-left: 12px; }
 .pearl-root.$scope.pearl-shelly .shelly-brand-dot { background: var(--pearl-primary); border-radius: 50%; box-shadow: 0 0 0 3px alpha(var(--pearl-primary), 0.22); }
 .pearl-root.$scope.pearl-shelly .shelly-brand-label { font-size: 14px; font-weight: 600; }
 
