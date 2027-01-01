@@ -264,8 +264,51 @@ pub fn rowDescription(control: *gtk.Widget) *gtk.Label {
     const heading = gobject.ext.cast(gtk.FlowBoxChild, row_box.getFirstChild().?).?.getChild().?;
     return gobject.ext.cast(gtk.Label, heading.getLastChild().?).?;
 }
+/// A flow box that passes focus on like a plain container. GtkFlowBox stops on
+/// every cell, holds Tab back when no cell can take the focus, and takes the
+/// arrow keys from the controls, such as radio buttons.
+const Flow = struct {
+    var registered: ?usize = null;
+    var plain: *gtk.WidgetClass = undefined;
+    fn create() *gtk.FlowBox {
+        if (registered == null) {
+            var parent: gobject.TypeQuery = undefined;
+            gobject.typeQuery(gtk.FlowBox.getGObjectType(), &parent);
+            registered = gobject.typeRegisterStaticSimple(parent.f_type, "PearlFlow", parent.f_class_size, classInit, parent.f_instance_size, init, .{});
+        }
+        // A later GTK may refuse to derive from its flow box.
+        if (registered.? == 0) return gtk.FlowBox.new();
+        return @ptrCast(gobject.Object.newWithProperties(registered.?, 0, &.{}, &.{}));
+    }
+    fn classInit(class: *gobject.TypeClass, _: ?*anyopaque) callconv(.c) void {
+        plain = @ptrCast(@alignCast(gobject.TypeClass.peek(gtk.Widget.getGObjectType()).?));
+        @as(*gtk.WidgetClass, @ptrCast(@alignCast(class))).f_focus = focus;
+        gobject.signalOverrideClassHandler("move-cursor", registered.?, @ptrCast(&moveCursor));
+    }
+    fn init(_: *gobject.TypeInstance, _: *gobject.TypeClass) callconv(.c) void {}
+    fn skipCells(box: *gtk.Widget) void {
+        var cell = box.getFirstChild();
+        while (cell) |item| : (cell = item.getNextSibling()) item.setFocusable(0);
+    }
+    /// Only Home and End, which nothing else would handle.
+    fn moveCursor(flow_box: *gtk.FlowBox, step: gtk.MovementStep, count: c_int, _: c_int, _: c_int) callconv(.c) c_int {
+        if (step != .buffer_ends) return 0;
+        const box = flow_box.as(gtk.Widget);
+        skipCells(box);
+        var cell = if (count < 0) box.getFirstChild() else box.getLastChild();
+        while (cell) |item| : (cell = if (count < 0) item.getNextSibling() else item.getPrevSibling()) {
+            if (item == box.getFocusChild()) return 0;
+            if (item.childFocus(.tab_forward) != 0) return 1;
+        }
+        return 0;
+    }
+    fn focus(box: *gtk.Widget, direction: gtk.DirectionType) callconv(.c) c_int {
+        skipCells(box);
+        return plain.f_focus.?(box, direction);
+    }
+};
 pub fn flow(maximum: c_uint) *gtk.FlowBox {
-    const box = gtk.FlowBox.new();
+    const box = Flow.create();
     box.setSelectionMode(.none);
     box.setMinChildrenPerLine(1);
     box.setMaxChildrenPerLine(maximum);
